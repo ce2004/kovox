@@ -2000,7 +2000,11 @@ public class ReaderService extends AccessibilityService {
         public boolean onTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
             long now = e.getEventTime();
-            if (braille.open) return braille.touch(e);
+            if (braille.open) {
+                consumed = true;   // if it closes mid-touch, the fingers still down do nothing here
+                splitDown = false;
+                return braille.touch(e);
+            }
             fingersDown = a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL ? 0
                     : e.getPointerCount() - (a == MotionEvent.ACTION_POINTER_UP ? 1 : 0);
             switch (a) {
@@ -2353,7 +2357,7 @@ public class ReaderService extends AccessibilityService {
             sideTaps = n != 2 || !sidesTouched ? 0 : continued ? sideTaps + 1 : 1;
             if (sideTaps == 2 && tapCount == 2 && isOn(BrailleKeyboard.ENABLED)) {
                 tapFingers = tapCount = sideTaps = 0;
-                braille.requestOpen();
+                braille.requestOpen(false);
                 return;
             }
             tapUpAt = now;
@@ -2476,6 +2480,7 @@ public class ReaderService extends AccessibilityService {
      *  still gets spoken in full, nothing here is ever filtered or skipped, it just doesn't jump
      *  the queue ahead of whatever else (e.g. notifications) was already waiting to be heard. */
     void setCurrent(final Item it, boolean say, boolean swiped, String windowTitle, boolean flush) {
+        main.removeCallbacks(openBrailleTask);
         main.removeCallbacks(openSettingsTask);   // moved on, so not staying on "Settings"
         current = it;
         textPos = -1;
@@ -2760,6 +2765,8 @@ public class ReaderService extends AccessibilityService {
         Item c = current;
         if (c == null || customActions(c.node).isEmpty()) o.remove("Actions");
         if (!keyboardShown) o.remove("Typing Mode");
+        if (!isOn(BrailleKeyboard.ENABLED) || !((c != null && c.editable) || (keyboardShown && editingNode != null)))
+            o.remove(BrailleKeyboard.ROTOR);
         o.add("Settings");   // always last and always there: it is the only way into the menu
         return o;
     }
@@ -2789,7 +2796,19 @@ public class ReaderService extends AccessibilityService {
         speak(say);
         main.removeCallbacks(openSettingsTask);
         if ("Settings".equals(rotor)) main.postDelayed(openSettingsTask, settingsDwellMs());
+        main.removeCallbacks(openBrailleTask);
+        if (BrailleKeyboard.ROTOR.equals(rotor)) main.postDelayed(openBrailleTask, brailleDwellMs());
     }
+
+    long brailleDwellMs() {
+        return prefs.getLong("brailleDwellMs", 500);
+    }
+
+    final Runnable openBrailleTask = new Runnable() {
+        public void run() {
+            if (BrailleKeyboard.ROTOR.equals(rotor)) braille.requestOpen(true);
+        }
+    };
 
     int rotorStepDegrees() {
         return prefs.getInt("rotorStepDegrees", 30);
@@ -2913,6 +2932,10 @@ public class ReaderService extends AccessibilityService {
             case "Settings":
                 openSettings();
                 return;
+            case BrailleKeyboard.ROTOR:
+                main.removeCallbacks(openBrailleTask);
+                braille.requestOpen(true);
+                return;
             default:
                 applySetting(rotor, down);
         }
@@ -2932,6 +2955,9 @@ public class ReaderService extends AccessibilityService {
                 return;
             case "Settings Menu Delay":
                 adjustTimingMs("settingsDwellMs", settingsDwellMs(), 250, 250, 3000, down);
+                return;
+            case BrailleKeyboard.DELAY:
+                adjustTimingMs("brailleDwellMs", brailleDwellMs(), 100, 200, 3000, down);
                 return;
             case "Check for Updates Every":
                 updater.stepInterval(down);
@@ -3128,6 +3154,7 @@ public class ReaderService extends AccessibilityService {
             case "Volume Key Repeat": return volumeRepeatMs + " milliseconds";
             case "Rotor Turn Amount": return rotorStepDegrees() + " degrees";
             case "Settings Menu Delay": return settingsDwellMs() + " milliseconds";
+            case BrailleKeyboard.DELAY: return brailleDwellMs() + " milliseconds";
             default: return name.startsWith(ROTOR_ORDER) ? rotorPlace(name.substring(ROTOR_ORDER.length())) : "";
         }
     }
@@ -3279,33 +3306,57 @@ public class ReaderService extends AccessibilityService {
         return true;
     }
 
+    boolean jumpedToEnd = true;   // only used where a field won't say where its cursor is
+
     /** Double tap in a field that is already being edited, as on iOS: start, then end. */
     boolean jumpCursor(AccessibilityNodeInfo n) {
         if (!keyboardShown || !n.isFocused()) return false;
         int len = typedText(n).length(), pos = n.getTextSelectionEnd();
-        if (len == 0 || pos < 0) return false;
-        boolean toEnd = pos == 0;
-        if (!setCursor(n, toEnd ? len : 0)) return false;
+        boolean toEnd = len > 0 && (pos < 0 ? !jumpedToEnd : pos == 0);
+        if (len > 0 && !setCursor(n, toEnd ? len : 0)) return false;
+        jumpedToEnd = toEnd;
         activated();
-        speak(toEnd ? "Insertion point at end" : "Insertion point at start");
+        speak("Text field, is editing, insertion point at " + (toEnd ? "end" : "start"));
         return true;
     }
 
-    /** Once a field has opened for editing, say which end the cursor is at. */
-    void sayCursorSoon(final AccessibilityNodeInfo n) {
+    /** Where the cursor is, in words, or nothing if the field won't say. */
+    static String cursorPlace(AccessibilityNodeInfo n) {
+        String s = typedText(n);
+        int pos = n.getTextSelectionEnd();
+        if (s.isEmpty() || pos == 0) return "insertion point at start";
+        if (pos < 0 || pos > s.length()) return "";
+        if (pos == s.length()) return "insertion point at end";
+        return "insertion point after " + spellIfShort(new String(Character.toChars(s.codePointBefore(pos))));
+    }
+
+    volatile long fieldOpeningUntil;   // a field is being opened, and will be described once it is
+
+    /** Once a field has opened for editing, says what it is and where the cursor is, in one go. */
+    void sayEditingSoon(final AccessibilityNodeInfo n) {
+        fieldOpeningUntil = SystemClock.uptimeMillis() + 2000;
         io.postDelayed(new Runnable() {
+            int tries;
+
             public void run() {
+                AccessibilityNodeInfo f = null;
                 try {
-                    if (!n.refresh() || !n.isFocused()) return;
-                } catch (Exception e) {
+                    if (n.refresh() && n.isFocused()) f = n;
+                    // some apps swap in a different field when one is opened
+                    else if (tries >= 3) f = typingField();
+                } catch (Exception ignored) {
+                }
+                if ((f == null || !keyboardShown) && tries++ < 4) {
+                    io.postDelayed(this, 250);
                     return;
                 }
-                int len = typedText(n).length(), pos = n.getTextSelectionEnd();
-                if (len == 0 || pos < 0) return;
-                if (pos == 0) speakQueued("Insertion point at start");
-                else if (pos == len) speakQueued("Insertion point at end");
+                fieldOpeningUntil = f == null ? 0 : SystemClock.uptimeMillis() + 400;
+                if (f == null || braille.open) return;
+                String say = describe(f), place = cursorPlace(f);
+                if (!say.contains("is editing")) say += ", is editing";
+                speak(place.isEmpty() ? say : say + ", " + place);
             }
-        }, 500);
+        }, 350);
     }
 
     /** Character and word reading: moves the cursor in a text field, or reads through a label. */
@@ -3415,7 +3466,7 @@ public class ReaderService extends AccessibilityService {
         n.refresh();
         if (c.editable && !longPress) {
             if (jumpCursor(n)) return;
-            sayCursorSoon(n);
+            sayEditingSoon(n);
         }
         AccessibilityNodeInfo t = n;
         int guard = 0;
@@ -4039,6 +4090,9 @@ public class ReaderService extends AccessibilityService {
                         // doActivate()'s own ACTION_FOCUS on an editable field, not external
                 AccessibilityNodeInfo n = ev.getSource();
                 if (n == null) return;
+                Item opening = current;
+                if (opening != null && SystemClock.uptimeMillis() < fieldOpeningUntil
+                        && n.equals(opening.node)) return;   // sayEditingSoon() will describe it
                 if (n.getCollectionInfo() != null) return;  // skip the list/grid container
                         // itself landing focus - same CollectionInfo check already trusted
                         // elsewhere here for "Row X of Y", not a real item to announce
@@ -4290,7 +4344,8 @@ public class ReaderService extends AccessibilityService {
                 // away and back. No cooldown, no "only if it's been N seconds" - if it's
                 // genuinely different, say it.
                 if (!current.label.isEmpty() && !current.label.equals(oldLabel)
-                        && !(braille.open && current.editable)) {
+                        && !(current.editable && (braille.open
+                            || SystemClock.uptimeMillis() < fieldOpeningUntil))) {
                     if (current.hasActions) sounds.play(sounds.actionsAvailable);
                     speak(current.hasActions ? current.label + ", actions available" : current.label);
                 }

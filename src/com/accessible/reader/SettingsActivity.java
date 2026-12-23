@@ -284,9 +284,11 @@ public class SettingsActivity extends Activity {
                 "Says which rows are showing after you scroll a list");
         toggle("Touch Typing",
                 "On the keyboard, lifting your finger types the key, with no double tap");
-        heading("Braille keyboard");
-        toggle(BrailleKeyboard.ENABLED,
-                "Tap twice with two fingers, one at each side of the screen, to type in braille. Pinch to close it");
+        heading("Braille screen input");
+        toggle(BrailleKeyboard.ENABLED, BrailleKeyboard.ROTOR,
+                "In a text field, turn the rotor to it, or tap twice with two fingers, one at each side of the screen. Pinch or turn the rotor to close it");
+        row(BrailleKeyboard.DELAY,
+                "How long to stay on Braille Screen Input on the rotor before it opens");
         toggle(BrailleKeyboard.CONTRACTED,
                 "Types contracted English braille. Each word is written when you finish it");
         link("Braille gestures", PAGE_BRAILLE);
@@ -338,7 +340,7 @@ public class SettingsActivity extends Activity {
     }
 
     void buildBrailleGestures() {
-        note("Flick up or down on a gesture to choose what it does. Directions are the way you see them while typing. A pinch always closes the keyboard.");
+        note("Flick up or down on a gesture to choose what it does. Directions are the way you see them while typing. A pinch, or turning the rotor, always closes braille.");
         for (int f = 1; f <= 3; f++) {
             for (int w = 0; w < 4; w++) {
                 row(BrailleKeyboard.gesture(f, w), "Swipe " + BrailleKeyboard.WAYS[w] + ", " + BrailleKeyboard.FINGERS[f - 1], "");

@@ -1,3 +1,9 @@
+1.14.0
+- Double tapping a text field now says it is a text field, that you are editing, and where the insertion point is, even when it is empty. Double tapping again moves the insertion point and says the same.
+- Braille Screen Input is now on the rotor when you are in a text field. Stay on it for half a second and it opens.
+- Turning the rotor closes braille and moves to the next choice. A pinch still works too.
+- Fixed fingers left on the screen after closing braille setting off other gestures.
+
 1.13.0
 - New braille keyboard. In a text field, double tap with two fingers, one at each side of the screen. Press dots 4, 5 and 6, then 1, 2 and 3, and start typing. Pinch to close it.
 - It types uncontracted or contracted English braille. Swipe right or left with three fingers to switch.

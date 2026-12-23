@@ -28,7 +28,8 @@ final class BrailleKeyboard {
             ENTER = "Braille Letters Are Typed When", SWIPE = "Braille Swipe Length",
             SOUNDS = "Braille Sounds", VIBRATION = "Braille Vibration",
             HINTS = "Braille Spoken Instructions", CONFIRM = "Confirm Before Sending",
-            CLOSE_AFTER = "Close After Sending";
+            CLOSE_AFTER = "Close After Sending", DELAY = "Braille Opening Delay";
+    static final String ROTOR = "Braille Screen Input";   // its name on the rotor
 
     /** Settings with several choices: name, saved as, then the choices. The first is the default. */
     static final String[][] CHOICES = {
@@ -144,26 +145,29 @@ final class BrailleKeyboard {
     }
 
     /** Opens on the field being edited, starting to edit the selected one first if need be. */
-    void requestOpen() {
+    void requestOpen(final boolean fromRotor) {
         s.work.post(new Runnable() {
             int tries;
 
             public void run() {
                 if (open) return;
-                if (target() != null || connected()) {
+                ReaderService.Item c = s.current;
+                // a selected field that isn't being edited yet wins over one that is
+                boolean waiting = c != null && c.editable && tries == 0 && c.node.refresh() && !c.node.isFocused();
+                if (!waiting && (target() != null || connected())) {
                     s.main.post(new Runnable() {
                         public void run() {
-                            begin();
+                            begin(fromRotor);
                         }
                     });
                     return;
                 }
-                ReaderService.Item c = s.current;
                 if (c == null || !c.editable || tries > 8) {
                     problem(tries > 8 ? "This text field didn't open for typing" : "Move to a text field first");
                     return;
                 }
                 if (tries++ == 0) {
+                    s.fieldOpeningUntil = SystemClock.uptimeMillis() + 2000;
                     c.node.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
                     c.node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                 }
@@ -172,7 +176,7 @@ final class BrailleKeyboard {
         });
     }
 
-    private void begin() {
+    private void begin(boolean fromRotor) {
         if (open || s.layer == null) return;
         open = true;
         contracted = s.isOn(CONTRACTED);
@@ -192,9 +196,10 @@ final class BrailleKeyboard {
             layout = BrailleLayout.load(s.prefs.getString("brailleDots", ""));
         }
         String mode = contracted ? "Contracted braille" : "Uncontracted braille";
-        if (layout != null) say(mode);
-        else say(mode + (s.isOn(HINTS)
-                ? ". Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch to close" : ". Calibrate"));
+        if (layout == null) mode += s.isOn(HINTS)
+                ? ". Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close" : ". Calibrate";
+        if (fromRotor) s.speakQueued(mode);   // after the rotor has finished saying its name
+        else say(mode);
     }
 
     private String size() {
@@ -234,7 +239,7 @@ final class BrailleKeyboard {
         if (!aloud) return;
         sound(s.sounds.brailleClose);
         s.haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.6f);
-        say("Braille keyboard closed");
+        say("Braille screen input closed");
     }
 
     private void closeSoon() {
@@ -333,6 +338,17 @@ final class BrailleKeyboard {
         return sum / fs.size();
     }
 
+    /** Degrees two fingers turned around each other, or 0 if they were pressing or swiping. */
+    private float turned(Finger a, Finger b) {
+        float far = (float) Math.max(Math.hypot(a.x - a.x0, a.y - a.y0), Math.hypot(b.x - b.x0, b.y - b.y0));
+        float both = (float) Math.hypot(a.x - a.x0 + b.x - b.x0, a.y - a.y0 + b.y - b.y0) / 2;
+        if (far < 6 * s.pxPerMm || both > 0.6f * far) return 0;   // a swipe moves both the same way
+        double d = Math.toDegrees(Math.atan2(b.y - a.y, b.x - a.x) - Math.atan2(b.y0 - a.y0, b.x0 - a.x0));
+        if (d > 180) d -= 360;
+        if (d < -180) d += 360;
+        return Math.abs(d) >= 25 ? (float) d : 0;
+    }
+
     private void finished(ArrayList<Finger> fs) {
         float mm = s.pxPerMm, dx = 0, dy = 0;
         for (Finger f : fs) {
@@ -343,6 +359,15 @@ final class BrailleKeyboard {
             float was = spread(fs, true), is = spread(fs, false);
             if (is < 0.65f * was && was - is > 6 * mm) {
                 close(true);
+                return;
+            }
+        }
+        if (fs.size() == 2) {
+            float turn = turned(fs.get(0), fs.get(1));
+            if (turn != 0) {
+                close(false);
+                sound(s.sounds.brailleClose);
+                s.rotorTurn(turn > 0);   // on to the next choice, which says its own name
                 return;
             }
         }

@@ -15,6 +15,7 @@ final class RotorConfig {
     static final String[][] ALL = {
             {"Characters", "Moves by letter"},
             {"Words", "Moves by word"},
+            {BrailleKeyboard.ROTOR, "Stay on it to type in braille, only when you are in a text field"},
             {"Speaking Rate", "How fast Kovox talks"},
             {"Pitch", "How high or low the voice is"},
             {"Headings", "Jumps between headings"},
@@ -46,7 +47,7 @@ final class RotorConfig {
     };
     /** Ways of moving around, and the few settings worth a quick turn. The rest are in the menu. */
     static final List<String> ON_AT_FIRST = Arrays.asList(
-            "Characters", "Words", "Headings", "Links", "Actions",
+            "Characters", "Words", BrailleKeyboard.ROTOR, "Headings", "Links", "Actions",
             "Speaking Rate", "Pitch", "TTS Engine", "TTS Voice", "Audio Ducking");
 
     static boolean isOn(SharedPreferences p, String name) {
@@ -67,7 +68,10 @@ final class RotorConfig {
         for (String[] c : ALL) known.add(c[0]);
         ArrayList<String> out = new ArrayList<>();
         for (String s : saved.split(",")) if (known.contains(s) && !out.contains(s)) out.add(s);
-        for (String s : known) if (!out.contains(s)) out.add(s);
+        for (int i = 0; i < known.size(); i++) {
+            // next to its usual neighbour, not at the end beside Settings
+            if (!out.contains(known.get(i))) out.add(i == 0 ? 0 : out.indexOf(known.get(i - 1)) + 1, known.get(i));
+        }
         return out;
     }
 
