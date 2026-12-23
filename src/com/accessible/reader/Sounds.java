@@ -11,14 +11,16 @@ final class Sounds {
             keyboardUp, keyboardDown, secureChar, screenOff, notify,
             tone1, tone2, tone3, rotorLeft, rotorRight, edge, swipe,
             volumeChange, linkBegin, insertionPoint, containerTouch, interactIn, interactOut,
-            deletionFeedback, didSwitchApp, webPageLoaded, webPageLoading, lockFailed;
+            deletionFeedback, didSwitchApp, webPageLoaded, webPageLoading, lockFailed,
+            brailleOpen, brailleClose, brailleStep, brailleReady, brailleCell, brailleSpace, brailleDelete,
+            brailleLine, brailleSend, brailleError, brailleOn, brailleOff;
     float volume = 1f;   // kept in sync with ReaderService's speechVolume (Accessibility
             // Volume), so interface sounds scale the same way speech does rather than always
             // playing at full volume regardless of that setting
 
     Sounds(Context c) {
         pool = new SoundPool.Builder()
-                .setMaxStreams(4)
+                .setMaxStreams(6)
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -61,6 +63,19 @@ final class Sounds {
         webPageLoaded = pool.load(c, R.raw.web_page_loaded, 1);
         webPageLoading = pool.load(c, R.raw.web_page_loading, 1);
         lockFailed = pool.load(c, R.raw.lock_failed, 1);
+        // Kovox's own, for the braille keyboard
+        brailleOpen = pool.load(c, R.raw.braille_open, 1);
+        brailleClose = pool.load(c, R.raw.braille_close, 1);
+        brailleStep = pool.load(c, R.raw.braille_step, 1);
+        brailleReady = pool.load(c, R.raw.braille_ready, 1);
+        brailleCell = pool.load(c, R.raw.braille_cell, 1);
+        brailleSpace = pool.load(c, R.raw.braille_space, 1);
+        brailleDelete = pool.load(c, R.raw.braille_delete, 1);
+        brailleLine = pool.load(c, R.raw.braille_line, 1);
+        brailleSend = pool.load(c, R.raw.braille_send, 1);
+        brailleError = pool.load(c, R.raw.braille_error, 1);
+        brailleOn = pool.load(c, R.raw.braille_on, 1);
+        brailleOff = pool.load(c, R.raw.braille_off, 1);
     }
 
     void play(int id) {

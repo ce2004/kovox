@@ -29,7 +29,8 @@ import java.util.List;
 public class SettingsActivity extends Activity {
     static final String EXTRA_PAGE = "page";
     static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2,
-            PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4, PAGE_FEEDBACK = 5, PAGE_WRITE = 6;
+            PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4, PAGE_FEEDBACK = 5, PAGE_WRITE = 6,
+            PAGE_BRAILLE = 7;
     static final String EXTRA_TYPE = "type";   // for PAGE_WRITE: feedback, bug or other
     static final String KEY_ABOUT = "com.accessible.reader.ABOUT";   // read by describe()
     static int visible;   // copies on screen; ReaderService ignores its own app's events otherwise
@@ -49,6 +50,7 @@ public class SettingsActivity extends Activity {
                 : page == PAGE_ROTOR ? "Configure rotor"
                 : page == PAGE_ROTOR_ORDER ? "Rotor order"
                 : page == PAGE_FEEDBACK ? "Feedback"
+                : page == PAGE_BRAILLE ? "Braille gestures"
                 : page == PAGE_WRITE ? typeName(getIntent().getStringExtra(EXTRA_TYPE)) : "Kovox settings");
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -69,6 +71,7 @@ public class SettingsActivity extends Activity {
         if (page == PAGE_CHANGELOG) buildChangelog();
         else if (page == PAGE_ADVANCED) buildAdvanced();
         else if (page == PAGE_FEEDBACK) buildFeedback();
+        else if (page == PAGE_BRAILLE) buildBrailleGestures();
         else if (page == PAGE_WRITE) buildWrite(getIntent().getStringExtra(EXTRA_TYPE));
         else if (page == PAGE_SETTINGS) buildSettings();   // onStart builds the rotor pages
         // notifications are on by default, but Android 13 and later want the user's word first
@@ -281,6 +284,34 @@ public class SettingsActivity extends Activity {
                 "Says which rows are showing after you scroll a list");
         toggle("Touch Typing",
                 "On the keyboard, lifting your finger types the key, with no double tap");
+        heading("Braille keyboard");
+        toggle(BrailleKeyboard.ENABLED,
+                "Tap twice with two fingers, one at each side of the screen, to type in braille. Pinch to close it");
+        toggle(BrailleKeyboard.CONTRACTED,
+                "Types contracted English braille. Each word is written when you finish it");
+        link("Braille gestures", PAGE_BRAILLE);
+        row(BrailleKeyboard.FEEDBACK,
+                "What Kovox says as you type");
+        row(BrailleKeyboard.POSITION,
+                "How you hold the phone. Automatic works it out from how you calibrate");
+        toggle(BrailleKeyboard.CALIBRATE,
+                "Asks for dots 4 5 6 and then 1 2 3 each time. When off, it uses the last dot positions");
+        toggle(BrailleKeyboard.FOLLOW,
+                "Moves the dots with your hands if they drift while you type");
+        row(BrailleKeyboard.ENTER,
+                "The first finger is better for fast typing, every finger is more forgiving");
+        row(BrailleKeyboard.SWIPE,
+                "How far to move before it counts as a swipe. Use long if typing sets off swipes");
+        toggle(BrailleKeyboard.HINTS,
+                "Explains how to calibrate and close when the keyboard opens");
+        toggle(BrailleKeyboard.CONFIRM,
+                "The first send gesture reads your message, and the second one sends it");
+        toggle(BrailleKeyboard.CLOSE_AFTER,
+                "Closes the braille keyboard once a message is sent");
+        toggle(BrailleKeyboard.SOUNDS,
+                "Plays sounds for opening, calibrating, typing, deleting and sending");
+        toggle(BrailleKeyboard.VIBRATION,
+                "Vibrates for each letter and gesture");
         heading("Audio");
         row("Volume Buttons",
                 "What the buttons on your phone change. During a call they change call volume");
@@ -304,6 +335,24 @@ public class SettingsActivity extends Activity {
                 "The other person during a call");
         heading("More");
         link("Advanced settings", PAGE_ADVANCED);
+    }
+
+    void buildBrailleGestures() {
+        note("Flick up or down on a gesture to choose what it does. Directions are the way you see them while typing. A pinch always closes the keyboard.");
+        for (int f = 1; f <= 3; f++) {
+            for (int w = 0; w < 4; w++) {
+                row(BrailleKeyboard.gesture(f, w), "Swipe " + BrailleKeyboard.WAYS[w] + ", " + BrailleKeyboard.FINGERS[f - 1], "");
+            }
+        }
+        button("Reset braille gestures", new View.OnClickListener() {
+            public void onClick(View v) {
+                ReaderService s = ReaderService.instance;
+                if (s == null) return;
+                s.braille.resetGestures();
+                refresh();
+                s.speak("Braille gestures back to normal");
+            }
+        });
     }
 
     void buildAdvanced() {

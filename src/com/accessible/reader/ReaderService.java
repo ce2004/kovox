@@ -71,6 +71,7 @@ import java.util.Set;
  *   two-finger rotate       turn the rotor
  *   two-finger tap          pause or resume speech
  *   two-finger double tap   magic tap: answer or end a call, play or pause
+ *   two-finger double tap, one finger at each side   braille keyboard (BrailleKeyboard)
  *   two-finger swipe up     read everything from the top
  *   two-finger swipe down   read everything from the selected item
  *   two-finger scrub        back
@@ -181,6 +182,7 @@ public class ReaderService extends AccessibilityService {
         }
     };
     SharedPreferences prefs;
+    final BrailleKeyboard braille = new BrailleKeyboard(this);
     Sounds sounds;
     Updater updater;
     String updatedQuietly;   // said at the next unlock; null when there is nothing to say
@@ -505,6 +507,7 @@ public class ReaderService extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         undoVolumeKey();   // switched off with the volume buttons, most likely
+        braille.close(false);
         // Speak "Kovox off" without blocking main - the eventual onDone/onError callback for
         // utterance id "off" (in `progress` below) is itself delivered on main, so synchronously
         // blocking main here to wait for it would deadlock main against its own callback and
@@ -561,6 +564,7 @@ public class ReaderService extends AccessibilityService {
             // calls speak() with QUEUE_FLUSH) should ever interrupt it. "Screen off" just joins
             // the end of the queue instead of cutting in front of it.
             undoVolumeKey();   // power was pressed during a volume press
+            braille.close(false);
             sounds.play(sounds.screenOff);
             speakQueued("Screen off");
         }
@@ -1543,7 +1547,7 @@ public class ReaderService extends AccessibilityService {
         releaseVolumeKey();
         final boolean inCall = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
         // fingers held on the screen pick another volume; that touch then does nothing else
-        final int fingers = layer == null ? 0 : layer.fingersDown;
+        final int fingers = layer == null || braille.open ? 0 : layer.fingersDown;   // braille holds the phone
         if (fingers > 0) layer.usedForVolume();
         final String which = inCall && fingers == 0 ? "Call" : buttonsControl(fingers);
         heldKey = k;
@@ -1839,6 +1843,7 @@ public class ReaderService extends AccessibilityService {
     }
 
     void attachOverlayToDisplay(int displayId) {
+        braille.close(true);
         if (layer != null && wm != null) {
             try {
                 wm.removeView(layer);
@@ -1917,6 +1922,23 @@ public class ReaderService extends AccessibilityService {
         boolean exploring;
         boolean consumed;
         int fingersDown;
+        boolean sidesTouched;   // this touch is two fingers, one at each side of the screen
+        int sideTaps;           // how many taps in a row were
+
+        /** One finger near each of two opposite edges, whichever way round the phone is held. */
+        boolean onBothSides(MotionEvent e) {
+            float w = getWidth(), h = getHeight();
+            float left = Math.min(e.getX(0), e.getX(1)), right = Math.max(e.getX(0), e.getX(1));
+            float top = Math.min(e.getY(0), e.getY(1)), bottom = Math.max(e.getY(0), e.getY(1));
+            return (left < 0.28f * w && right > 0.72f * w) || (top < 0.28f * h && bottom > 0.72f * h);
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            super.onSizeChanged(w, h, ow, oh);
+            braille.sizeChanged();
+        }
+
 
         /** The volume buttons were pressed during this touch: lifting must not tap, type or swipe. */
         void usedForVolume() {
@@ -1978,6 +2000,7 @@ public class ReaderService extends AccessibilityService {
         public boolean onTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
             long now = e.getEventTime();
+            if (braille.open) return braille.touch(e);
             fingersDown = a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL ? 0
                     : e.getPointerCount() - (a == MotionEvent.ACTION_POINTER_UP ? 1 : 0);
             switch (a) {
@@ -1988,6 +2011,7 @@ public class ReaderService extends AccessibilityService {
                     x0 = e.getX();
                     y0 = e.getY();
                     maxPointers = 1;
+                    sidesTouched = false;
                     multiDownAt = now;
                     exploring = false;
                     consumed = false;
@@ -2053,6 +2077,7 @@ public class ReaderService extends AccessibilityService {
                     scrubAnchor = cx;
                     scrubDir = 0;
                     scrubTurns = 0;
+                    sidesTouched = maxPointers == 2 && e.getPointerCount() == 2 && onBothSides(e);
                     if (e.getPointerCount() == 2) {
                         prevAngle = angle(e);
                         accAngle = 0;
@@ -2325,6 +2350,12 @@ public class ReaderService extends AccessibilityService {
             }
             Log.i(TAG, "diag registerTap n=" + n + " continued=" + continued + " gap="
                     + (now - tapUpAt) + "ms tapCount=" + tapCount);
+            sideTaps = n != 2 || !sidesTouched ? 0 : continued ? sideTaps + 1 : 1;
+            if (sideTaps == 2 && tapCount == 2 && isOn(BrailleKeyboard.ENABLED)) {
+                tapFingers = tapCount = sideTaps = 0;
+                braille.requestOpen();
+                return;
+            }
             tapUpAt = now;
             tapX = x;
             tapY = y;
@@ -2791,7 +2822,7 @@ public class ReaderService extends AccessibilityService {
             case "Speak Rotor Position": return new String[]{"rotorSaysPosition", ""};
             case "Speak Rotor Values": return new String[]{"rotorSaysValue", ""};
             case COMBINE: return new String[]{"combineVolumes", ""};
-            default: return null;
+            default: return BrailleKeyboard.plainSwitch(name);
         }
     }
 
@@ -2889,6 +2920,7 @@ public class ReaderService extends AccessibilityService {
 
     /** One step of a setting, spoken. Shared by the rotor and the settings menu. */
     void applySetting(String name, boolean down) {
+        if (braille.change(name, down)) return;
         switch (name) {
             case "Screen Curtain":
                 toggleCurtain();
@@ -3065,6 +3097,8 @@ public class ReaderService extends AccessibilityService {
 
     /** What the settings menu shows after a setting's name. */
     String settingValue(String name) {
+        String b = braille.value(name);
+        if (b != null) return b;
         switch (name) {
             case "Speaking Rate": return Math.round((rate - 0.5f) / 3.5f * 100f) + " percent";
             case "Pitch": return Math.round(pitch * 100f) + " percent";
@@ -4065,6 +4099,7 @@ public class ReaderService extends AccessibilityService {
             }
             case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED: {
                 markDirty();
+                if (braille.open) return;   // it says what it types itself
                 List<CharSequence> txt = ev.getText();
                 String now = txt.isEmpty() || txt.get(0) == null ? "" : txt.get(0).toString();
                 int from = ev.getFromIndex();
@@ -4254,7 +4289,8 @@ public class ReaderService extends AccessibilityService {
                 // every change, no matter how often - not just go silent until the user moves
                 // away and back. No cooldown, no "only if it's been N seconds" - if it's
                 // genuinely different, say it.
-                if (!current.label.isEmpty() && !current.label.equals(oldLabel)) {
+                if (!current.label.isEmpty() && !current.label.equals(oldLabel)
+                        && !(braille.open && current.editable)) {
                     if (current.hasActions) sounds.play(sounds.actionsAvailable);
                     speak(current.hasActions ? current.label + ", actions available" : current.label);
                 }

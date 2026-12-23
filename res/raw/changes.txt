@@ -1,3 +1,9 @@
+1.13.0
+- New braille keyboard. In a text field, double tap with two fingers, one at each side of the screen. Press dots 4, 5 and 6, then 1, 2 and 3, and start typing. Pinch to close it.
+- It types uncontracted or contracted English braille. Swipe right or left with three fingers to switch.
+- Swipe right for space and left to delete. With two fingers, swipe right for a new line, left to delete a word, up to send, and down to read what you typed.
+- New Braille keyboard heading in settings, where you can change what every swipe does, the sounds, what is spoken, and more.
+
 1.12.2
 - Kovox no longer says Landscape or Portrait while auto-rotate is off. With it on, it only speaks when the screen really turns.
 

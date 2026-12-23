@@ -19,6 +19,7 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 - Double tap a text field you are typing in: jump the cursor to the start, and again to the end
 - Two-finger tap: pause or resume speech
 - Two-finger double tap: answer or end a call, play or pause
+- Two-finger double tap with one finger at each side of the screen: braille keyboard
 - Two-finger swipe up: read from the top
 - Two-finger swipe down: read from here
 - Two-finger scrub: back
@@ -38,6 +39,20 @@ The rotor starts with Characters, Words, Headings, Links, Speaking Rate, Pitch, 
 ## Volume
 
 Kovox has its own volume, separate from media, on Android 8 or later. The volume buttons change media. Hold one finger on the screen to change Kovox's volume instead, or two fingers for the ringer. All three can be changed under Audio in the settings menu, where you can also combine media and accessibility volume so they move together.
+
+## Braille keyboard
+
+Move to a text field, then double tap with two fingers, one at each side of the screen. Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Kovox says "Dot positions calibrated" and you can type. Hold the phone sideways with the screen facing away, or lay it flat on a table. Pinch to close.
+
+- Swipe right or left: space or delete
+- Swipe up or down: move the cursor back or forward
+- Two-finger swipe right or left: new line or delete word
+- Two-finger swipe up: send
+- Two-finger swipe down: read everything typed
+- Three-finger swipe right or left: contracted braille on or off
+- Three-finger swipe up: calibrate again
+
+Every swipe can be changed under Braille keyboard in the settings menu. It types Unified English Braille, uncontracted at first. Password fields need Android 13 or later.
 
 ## Updates
 
