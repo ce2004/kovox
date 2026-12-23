@@ -14,8 +14,11 @@ final class BrailleLayout {
     float rx, ry, ux, uy;                     // the user's right and up, as unit vectors
     boolean tabletop;
 
-    /** Null if the two hands are too close together to tell apart. */
-    static BrailleLayout from(float[][] right, float[][] left, int wanted) {
+    /**
+     * Null if the two hands are too close together to tell apart. When automatic, held is how
+     * the phone's sensor says it is lying, or AUTOMATIC if it doesn't say.
+     */
+    static BrailleLayout from(float[][] right, float[][] left, int wanted, int held) {
         BrailleLayout l = new BrailleLayout();
         float[] r = middle(right), k = middle(left);
         float dx = r[0] - k[0], dy = r[1] - k[1], d = (float) Math.hypot(dx, dy);
@@ -24,8 +27,12 @@ final class BrailleLayout {
         l.ry = dy / d;
         // Facing away, each hand's fingers are stacked across the line between the hands. On a
         // table they are spread along it.
-        l.tabletop = wanted == TABLETOP
-                || (wanted == AUTOMATIC && l.along(right, r) + l.along(left, k) > l.across(right, r) + l.across(left, k));
+        float along = l.along(right, r) + l.along(left, k), across = l.across(right, r) + l.across(left, k);
+        if (wanted != AUTOMATIC) l.tabletop = wanted == TABLETOP;
+        // fingers that are clearly one or the other win: lying on your back, a phone held facing
+        // away is as flat as one on a table
+        else if (held == AUTOMATIC || along > 3 * across || across > 3 * along) l.tabletop = along > across;
+        else l.tabletop = held == TABLETOP;
         // Seen from the front of the screen, a phone held facing away has left and right swapped.
         l.ux = l.tabletop ? l.ry : -l.ry;
         l.uy = l.tabletop ? -l.rx : l.rx;
@@ -59,6 +66,39 @@ final class BrailleLayout {
         float most = 0;
         for (float[] q : p) most = Math.max(most, (float) Math.hypot(q[0] - m[0], q[1] - m[1]));
         return most;
+    }
+
+    private static float span(float[][] p) {
+        float most = 0;
+        for (float[] a : p) for (float[] b : p) most = Math.max(most, (float) Math.hypot(a[0] - b[0], a[1] - b[1]));
+        return most;
+    }
+
+    /** Whether these three fingers are as close together as one hand's were, so not from both. */
+    boolean oneHand(float[][] p) {
+        float hand = Math.max(span(new float[][]{dots[0], dots[1], dots[2]}), span(new float[][]{dots[3], dots[4], dots[5]}));
+        return p.length == 3 && span(p) < 1.3f * hand && !fits(p);
+    }
+
+    /** Whether these fingers land right on dots of both hands, which makes them a letter. */
+    private boolean fits(float[][] p) {
+        int cell = cell(p, false);
+        if ((cell & 7) == 0 || (cell & 56) == 0) return false;
+        float gap = Float.MAX_VALUE;
+        for (int a = 0; a < 6; a++) {
+            for (int b = 0; b < a; b++) {
+                gap = Math.min(gap, (float) Math.hypot(dots[a][0] - dots[b][0], dots[a][1] - dots[b][1]));
+            }
+        }
+        float worst = 0;
+        for (float[] q : p) {
+            float near = Float.MAX_VALUE;
+            for (int d = 0; d < 6; d++) {
+                if ((cell >> d & 1) != 0) near = Math.min(near, (float) Math.hypot(q[0] - dots[d][0], q[1] - dots[d][1]));
+            }
+            worst = Math.max(worst, near);
+        }
+        return worst < 0.5f * gap;
     }
 
     private float along(float[][] p, float[] m) {

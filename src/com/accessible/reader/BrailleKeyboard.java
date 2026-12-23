@@ -2,6 +2,10 @@ package com.accessible.reader;
 
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
@@ -34,7 +38,7 @@ final class BrailleKeyboard {
 
     /** Settings with several choices: name, saved as, then the choices. The first is the default. */
     static final String[][] CHOICES = {
-            {POSITION, "braillePosition", "automatic", "screen facing away", "flat on a table"},
+            {POSITION, "braillePosition", "automatic", "screen away", "tabletop"},
             {FEEDBACK, "brailleFeedback", "characters and words", "characters", "words", "nothing"},
             {ENTER, "brailleEnter", "the first finger lifts", "every finger has lifted"},
             {SWIPE, "brailleSwipe", "medium", "short", "long"},
@@ -199,7 +203,7 @@ final class BrailleKeyboard {
         }
     }
 
-    private void begin(boolean fromRotor, final boolean forApps) {
+    private void begin(final boolean fromRotor, final boolean forApps) {
         if (open || s.layer == null) return;
         apps = forApps;
         open = true;
@@ -207,6 +211,9 @@ final class BrailleKeyboard {
         chord.clear();
         rightHand = null;
         layout = null;
+        lastThree = null;
+        layouts = new BrailleLayout[3];
+        watchPose(true);
         s.work.post(new Runnable() {
             public void run() {
                 forget();
@@ -217,15 +224,98 @@ final class BrailleKeyboard {
         holdScreen(true);
         sound(s.sounds.brailleOpen);
         s.haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.6f);
-        if (!s.isOn(CALIBRATE) && size().equals(s.prefs.getString("brailleSize", ""))) {
-            layout = BrailleLayout.load(s.prefs.getString("brailleDots", ""));
+        // the sensor needs a moment to say how the phone is being held
+        s.main.postDelayed(new Runnable() {
+            public void run() {
+                if (open) ready(fromRotor, forApps);
+            }
+        }, 250);
+    }
+
+    private void ready(boolean fromRotor, boolean forApps) {
+        if (!s.isOn(CALIBRATE) && layout == null && rightHand == null) {
+            for (int i = 0; i < 3; i++) {
+                if (!size().equals(s.prefs.getString("brailleSize" + i, ""))) continue;
+                layouts[i] = BrailleLayout.load(s.prefs.getString("brailleDots" + i, ""));
+            }
+            layout = layouts[pose()];
         }
-        String mode = contracted ? "Contracted braille" : "Uncontracted braille";
-        if (forApps) mode = "Open an app. " + mode;
-        if (layout == null) mode += s.isOn(HINTS)
+        String mode = (forApps ? "Open an app. " : "") + (pose() == 0 ? "" : poseName() + ". ")
+                + (contracted ? "Contracted braille" : "Uncontracted braille");
+        if (layout == null && rightHand == null) mode += s.isOn(HINTS)
                 ? ". Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close" : ". Calibrate";
         if (fromRotor) s.speakQueued(mode);   // after the rotor has finished saying its name
         else say(mode);
+    }
+
+    // ---- how the phone is being held ----
+
+    private int held;             // BrailleLayout.SCREEN_AWAY or TABLETOP, from the sensor, or 0
+    private int turningTo;        // a different one, not yet held for long enough
+    private long turningSince;
+    private float faceUp;         // smoothed: 9.8 lying on its back, 0 upright, -9.8 on its face
+    private boolean felt;
+    private BrailleLayout[] layouts = new BrailleLayout[3];   // the calibration for each way of holding it
+
+    /** The way of holding it to go by: the setting, or the sensor when that is automatic. */
+    private int pose() {
+        return choice(POSITION) != 0 ? choice(POSITION) : held;
+    }
+
+    private String poseName() {
+        return pose() == BrailleLayout.TABLETOP ? "Tabletop" : "Screen away";
+    }
+
+    private final SensorEventListener sensor = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            faceUp = felt ? faceUp + 0.25f * (e.values[2] - faceUp) : e.values[2];
+            // well apart, so that a tilt in between changes nothing
+            int now = faceUp > 7.5f ? BrailleLayout.TABLETOP : faceUp < 5f ? BrailleLayout.SCREEN_AWAY : held;
+            if (!felt) {
+                felt = true;
+                held = now != 0 ? now : BrailleLayout.SCREEN_AWAY;
+                return;
+            }
+            if (now == held) {
+                turningTo = 0;
+                return;
+            }
+            if (now != turningTo) {
+                turningTo = now;
+                turningSince = SystemClock.uptimeMillis();
+            } else if (SystemClock.uptimeMillis() - turningSince > 700) {
+                turningTo = 0;
+                held = now;
+                if (open && choice(POSITION) == 0) poseChanged();
+            }
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor which, int accuracy) {
+        }
+    };
+
+    private void watchPose(boolean on) {
+        SensorManager m = (SensorManager) s.getSystemService(android.content.Context.SENSOR_SERVICE);
+        if (m == null) return;
+        m.unregisterListener(sensor);
+        held = turningTo = 0;
+        felt = false;
+        if (!on) return;
+        Sensor g = m.getDefaultSensor(Sensor.TYPE_GRAVITY);
+        if (g == null) g = m.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (g != null) m.registerListener(sensor, g, SensorManager.SENSOR_DELAY_UI, s.main);
+    }
+
+    /** Picked up or put down while open. Hands sit differently, so each way has its own dots. */
+    private void poseChanged() {
+        chord.clear();
+        rightHand = null;
+        lastThree = null;
+        layout = layouts[pose()];
+        sound(s.sounds.brailleStep);
+        say(poseName() + (layout != null ? "" : ". Press dots 4, 5 and 6, then 1, 2 and 3"));
     }
 
     private String size() {
@@ -256,6 +346,7 @@ final class BrailleKeyboard {
         open = false;
         final boolean wasApps = apps;
         chord.clear();
+        watchPose(false);
         holdScreen(false);
         s.work.post(new Runnable() {
             public void run() {
@@ -280,12 +371,14 @@ final class BrailleKeyboard {
 
     /** The screen changed shape, so the dots are no longer where they were. */
     void sizeChanged() {
+        layouts = new BrailleLayout[3];
         if (open && (layout != null || rightHand != null)) calibrateAgain();
     }
 
     private void calibrateAgain() {
         layout = null;
         rightHand = null;
+        lastThree = null;
         chord.clear();
         sound(s.sounds.brailleStep);
         say("Calibrate. Press dots 4, 5 and 6");
@@ -421,6 +514,7 @@ final class BrailleKeyboard {
             problem("Too many fingers");
             return;
         }
+        if (recalibrated(p)) return;
         final int cell = layout.cell(p, s.isOn(FOLLOW));
         if (s.isOn(VIBRATION)) s.haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
         sound(s.sounds.brailleCell);
@@ -429,6 +523,42 @@ final class BrailleKeyboard {
                 type(cell);
             }
         });
+    }
+
+    private float[][] lastThree;   // the last press, if it was three fingers of one hand
+    private long lastThreeAt;
+
+    /**
+     * Pressing one hand's three dots and then the other's calibrates again at any time. Dots
+     * 4 5 6 followed by 1 2 3 means nothing in braille. The other order can be real, as L and then
+     * a slash, so it doesn't count.
+     */
+    private boolean recalibrated(float[][] p) {
+        long now = SystemClock.uptimeMillis();
+        float[][] first = now - lastThreeAt < 1500 ? lastThree : null;
+        lastThree = layout.oneHand(p) ? p : null;
+        lastThreeAt = now;
+        if (first == null || lastThree == null) return false;
+        BrailleLayout l = BrailleLayout.from(first, p, choice(POSITION), held);
+        if (l == null) return false;
+        int was = layout.cell(first, false), is = layout.cell(p, false);
+        if (was == 7 && is == 56) return false;
+        lastThree = null;
+        s.work.post(new Runnable() {
+            public void run() {
+                takeBack();
+            }
+        });
+        calibrated(l);
+        return true;
+    }
+
+    /** Removes the cell that turned out to be the first half of calibrating. */
+    private void takeBack() {
+        if (cells.isEmpty()) return;
+        cells.remove(cells.size() - 1);
+        if (apps) found = AppSearch.matching(allApps, readings());
+        else if (!contractedHere()) rewrite(translated().text.toString());
     }
 
     private void calibrate(float[][] p) {
@@ -444,14 +574,19 @@ final class BrailleKeyboard {
             say("Now dots 1, 2 and 3");
             return;
         }
-        BrailleLayout l = BrailleLayout.from(rightHand, p, choice(POSITION));
+        BrailleLayout l = BrailleLayout.from(rightHand, p, choice(POSITION), held);
         rightHand = null;
         if (l == null) {
             problem("Your hands were too close together. Press dots 4, 5 and 6 again");
             return;
         }
+        calibrated(l);
+    }
+
+    private void calibrated(BrailleLayout l) {
         layout = l;
-        s.prefs.edit().putString("brailleDots", l.save()).putString("brailleSize", size()).apply();
+        layouts[pose()] = l;
+        s.prefs.edit().putString("brailleDots" + pose(), l.save()).putString("brailleSize" + pose(), size()).apply();
         sound(s.sounds.brailleReady);
         if (s.isOn(VIBRATION)) s.haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.8f);
         say("Dot positions calibrated");
@@ -584,12 +719,16 @@ final class BrailleKeyboard {
         return b.toString();
     }
 
-    private void search(String first) {
+    private ArrayList<String> readings() {
         ArrayList<String> readings = new ArrayList<>();
         // part of a name is often a wordsign on its own, so plain letters count in both modes
         if (reading(false) != null) readings.add(reading(false));
         if (contracted && reading(true) != null) readings.add(reading(true));
-        found = AppSearch.matching(allApps, readings);
+        return readings;
+    }
+
+    private void search(String first) {
+        found = AppSearch.matching(allApps, readings());
         boolean nothingTyped = cells.isEmpty() && words.isEmpty();
         at = nothingTyped || found.isEmpty() ? -1 : 0;
         String say = first.isEmpty() ? "" : first + ". ";

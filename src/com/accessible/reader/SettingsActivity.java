@@ -297,9 +297,9 @@ public class SettingsActivity extends Activity {
         row(BrailleKeyboard.FEEDBACK,
                 "What Kovox says as you type");
         row(BrailleKeyboard.POSITION,
-                "How you hold the phone. Automatic works it out from how you calibrate");
+                "Automatic uses the motion sensor to tell if the screen is facing away from you or flat on a table");
         toggle(BrailleKeyboard.CALIBRATE,
-                "Asks for dots 4 5 6 and then 1 2 3 each time. When off, it uses the last dot positions");
+                "Asks for dots 4 5 6 and then 1 2 3 each time it opens. When off, it uses the last dot positions. You can press them again at any time to recalibrate");
         toggle(BrailleKeyboard.FOLLOW,
                 "Moves the dots with your hands if they drift while you type");
         row(BrailleKeyboard.ENTER,

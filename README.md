@@ -54,6 +54,8 @@ Move to a text field and turn the rotor to Braille Screen Input. It opens after 
 
 On the home screen, with any launcher, the same thing opens apps. Type part of an app's name, swipe up or down through the matches, and swipe right with two fingers to open the one you hear.
 
+To recalibrate while typing, press dots 4, 5 and 6 and then 1, 2 and 3 again. Kovox uses the motion sensor to tell whether the screen is facing away or the phone is flat, and says so if you pick it up or put it down. Each way keeps its own dot positions until you close it.
+
 Every swipe can be changed under Braille screen input in the settings menu. It types Unified English Braille, uncontracted at first. Password fields need Android 13 or later.
 
 ## Updates

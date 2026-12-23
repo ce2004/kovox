@@ -1,3 +1,8 @@
+1.16.0
+- Recalibrate braille at any time while typing. Press dots 4, 5 and 6, then 1, 2 and 3 again.
+- Braille now uses the motion sensor to tell whether the screen is facing away or flat on a table, and says which when it opens.
+- If you pick the phone up or put it down while typing, it switches by itself. It only asks you to calibrate the first time for each.
+
 1.15.1
 - Punctuation is spoken by name when you type it, delete it, move past it, or land on a key for it. This includes exclamation marks, question marks and many more.
 - In braille, punctuation at the end of a word is spoken when you finish the word.
