@@ -15,7 +15,8 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 - Double tap: activate
 - Double tap and hold: long press
 - Turn two fingers: change the rotor setting
-- Flick up or down: move by the rotor setting, or change its value
+- Flick up or down: move by the rotor setting, or change its value. While typing, with the rotor on Characters or Words, this moves the cursor back or forward and says what is just before it
+- Double tap a text field you are typing in: jump the cursor to the start, and again to the end
 - Two-finger tap: pause or resume speech
 - Two-finger double tap: answer or end a call, play or pause
 - Two-finger swipe up: read from the top
@@ -34,7 +35,7 @@ Turn the rotor to Settings, one turn left of Characters, and stay there for a se
 
 ## Updates
 
-Kovox checks this page for a new release about once a day and tells you when there is one. Open the settings menu, then:
+Kovox checks this page for a new release about once a day and sends a notification when there is one. You can turn that off in the settings menu. Open the settings menu, then:
 
 - Double tap Check for updates, and double tap it again to install what it finds
 - Open What's new to hear the changes

@@ -62,6 +62,21 @@ public class SettingsActivity extends Activity {
         if (page == PAGE_CHANGELOG) buildChangelog();
         else if (page == PAGE_ADVANCED) buildAdvanced();
         else buildSettings();
+        // notifications are on by default, but Android 13 and later want the user's word first
+        ReaderService s = ReaderService.instance;
+        if (page == PAGE_SETTINGS && s != null && s.isOn("Update Notifications")
+                && !s.prefs.getBoolean("askedToNotify", false)) {
+            s.prefs.edit().putBoolean("askedToNotify", true).apply();
+            askToNotify();
+        }
+    }
+
+    void askToNotify() {
+        String permission = "android.permission.POST_NOTIFICATIONS";
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{permission}, 1);
+        }
     }
 
     @Override
@@ -88,6 +103,8 @@ public class SettingsActivity extends Activity {
                 if (s != null) s.updater.menuPressed();
             }
         });
+        toggle("Update Notifications",
+                "Tells you when a new version of Kovox is out");
         toggle("Screen Curtain",
                 "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
         heading("Speech");
@@ -223,7 +240,9 @@ public class SettingsActivity extends Activity {
         w.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 ReaderService s = ReaderService.instance;
-                if (s != null) w.setChecked(s.toggle(setting));
+                if (s == null) return;
+                w.setChecked(s.toggle(setting));
+                if (w.isChecked() && "Update Notifications".equals(setting)) askToNotify();
             }
         });
     }

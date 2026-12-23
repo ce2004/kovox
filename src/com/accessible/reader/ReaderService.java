@@ -64,7 +64,8 @@ import java.util.Set;
  *   tap                     select and speak the item under the finger
  *   flick right / left      next / previous item
  *   flick down / up         next / previous by the rotor setting, or adjust a slider
- *   double tap              activate the selected item
+ *   double tap              activate the selected item; in a text field being edited, jump
+ *                           between its start and end
  *   double tap and hold     long press; keep holding and drag to move a slider or reorder a list
  *   split tap               keep one finger on an item, tap another finger to activate
  *   two-finger rotate       turn the rotor
@@ -2527,6 +2528,14 @@ public class ReaderService extends AccessibilityService {
             });
             return;
         }
+        // while typing, up and down always move the cursor, even if the field (or the key last
+        // touched) offers actions such as Paste; those stay on the rotor's "Actions"
+        if (("Characters".equals(rotor) || "Words".equals(rotor)) && c != null
+                && (c.editable || c.windowType == AccessibilityWindowInfo.TYPE_INPUT_METHOD)
+                && editTarget() != null) {
+            textStep(down, "Words".equals(rotor));
+            return;
+        }
         // like VoiceOver: on an item with actions, swiping up and down picks one,
         // ending on "Activate, default"; double tap then does it
         if (c != null && c.hasActions && ("Characters".equals(rotor) || "Words".equals(rotor)
@@ -2659,6 +2668,7 @@ public class ReaderService extends AccessibilityService {
             case "Auto Scroll Position": return autoScrollPosition;
             case "Touch Typing": return touchTyping;
             case "Screen Curtain": return curtain;
+            case "Update Notifications": return prefs.getBoolean("updateNotify", true);
             default: return false;
         }
     }
@@ -2668,6 +2678,9 @@ public class ReaderService extends AccessibilityService {
         switch (name) {
             case "Screen Curtain":
                 setCurtain(!curtain);
+                break;
+            case "Update Notifications":
+                prefs.edit().putBoolean("updateNotify", !isOn(name)).apply();
                 break;
             case "Audio Ducking":
                 duckAudio = !duckAudio;
@@ -2820,23 +2833,111 @@ public class ReaderService extends AccessibilityService {
         startSpeech(chosen.label);
     }
 
+    /** The text field being edited: the selected item, or the one the keyboard is typing into. */
+    AccessibilityNodeInfo editTarget() {
+        Item c = current;
+        try {
+            if (c != null && c.editable && c.node.refresh() && c.node.isFocused()) {
+                editingNode = c.node;
+                return c.node;
+            }
+            if (editingNode != null && editingNode.refresh() && editingNode.isFocused()) return editingNode;
+        } catch (Exception ignored) {
+        }
+        editingNode = null;
+        return null;
+    }
+
+    /** What the user has typed, never the grey hint an empty field shows. */
+    static String typedText(AccessibilityNodeInfo n) {
+        CharSequence s = n.getText();
+        return s == null || n.isShowingHintText() ? "" : s.toString();
+    }
+
+    boolean setCursor(AccessibilityNodeInfo n, int pos) {
+        Bundle b = new Bundle();
+        b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, pos);
+        b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, pos);
+        selfTextStepAt = SystemClock.uptimeMillis();
+        return n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, b);
+    }
+
+    /**
+     * Moves the cursor one character or word and says what is now just before it, which is also
+     * what Delete would remove: with "abc" typed, the first flick up says "b". Returns false if
+     * the field doesn't report or accept a cursor position, so the caller can try another way.
+     */
+    boolean moveCursor(AccessibilityNodeInfo n, boolean forward, boolean words) {
+        String s = typedText(n);
+        int pos = n.getTextSelectionEnd();
+        if (pos < 0 || pos > s.length()) return false;
+        if (pos == (forward ? s.length() : 0)) {
+            boundary();
+            return true;
+        }
+        // Stops the cursor can rest on, each with the start of the text it follows. Characters
+        // are whole ones as seen by a person, so an emoji made of several parts is one step.
+        java.text.BreakIterator it = words ? java.text.BreakIterator.getWordInstance()
+                : java.text.BreakIterator.getCharacterInstance();
+        it.setText(s);
+        int to = forward ? s.length() : 0, from = 0;
+        for (int a = it.first(), b = it.next(); b != java.text.BreakIterator.DONE; a = b, b = it.next()) {
+            if (words && !Character.isLetterOrDigit(s.codePointAt(a))) continue;
+            if (forward && b > pos) {
+                to = b;
+                from = a;
+                break;
+            }
+            if (!forward && b < pos) {
+                to = b;
+                from = a;
+            }
+        }
+        if (!setCursor(n, to)) return false;
+        sounds.play(sounds.insertionPoint);
+        String passed = s.substring(from, to);
+        if (to == 0) speak("Insertion point at start");
+        // only punctuation or spaces were left after the last word
+        else if (words && forward && from == 0 && !Character.isLetterOrDigit(s.codePointBefore(to)))
+            speak("Insertion point at end");
+        else speak(spellIfShort(passed));
+        return true;
+    }
+
+    /** Double tap in a field that is already being edited, as on iOS: start, then end. */
+    boolean jumpCursor(AccessibilityNodeInfo n) {
+        if (!keyboardShown || !n.isFocused()) return false;
+        int len = typedText(n).length(), pos = n.getTextSelectionEnd();
+        if (len == 0 || pos < 0) return false;
+        boolean toEnd = pos == 0;
+        if (!setCursor(n, toEnd ? len : 0)) return false;
+        activated();
+        speak(toEnd ? "Insertion point at end" : "Insertion point at start");
+        return true;
+    }
+
+    /** Once a field has opened for editing, say which end the cursor is at. */
+    void sayCursorSoon(final AccessibilityNodeInfo n) {
+        io.postDelayed(new Runnable() {
+            public void run() {
+                try {
+                    if (!n.refresh() || !n.isFocused()) return;
+                } catch (Exception e) {
+                    return;
+                }
+                int len = typedText(n).length(), pos = n.getTextSelectionEnd();
+                if (len == 0 || pos < 0) return;
+                if (pos == 0) speakQueued("Insertion point at start");
+                else if (pos == len) speakQueued("Insertion point at end");
+            }
+        }, 500);
+    }
+
     /** Character and word reading: moves the cursor in a text field, or reads through a label. */
     void textStep(boolean forward, boolean words) {
         Item c = current;
-        AccessibilityNodeInfo editNode = null;
-        if (c != null && c.editable && c.node.isFocused()) {
-            editNode = c.node;
-            editingNode = c.node;
-        } else if (editingNode != null) {
-            boolean stillValid;
-            try {
-                stillValid = editingNode.refresh() && editingNode.isFocused();
-            } catch (Exception e) {
-                stillValid = false;
-            }
-            if (stillValid) editNode = editingNode;
-            else editingNode = null;
-        }
+        AccessibilityNodeInfo editNode = editTarget();
+        if (editNode != null && moveCursor(editNode, forward, words)) return;
         if (editNode != null) {
             Bundle b = new Bundle();
             b.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_MOVEMENT_GRANULARITY_INT,
@@ -2926,6 +3027,10 @@ public class ReaderService extends AccessibilityService {
         int action = longPress ? AccessibilityNodeInfo.ACTION_LONG_CLICK : AccessibilityNodeInfo.ACTION_CLICK;
         AccessibilityNodeInfo n = c.node;
         n.refresh();
+        if (c.editable && !longPress) {
+            if (jumpCursor(n)) return;
+            sayCursorSoon(n);
+        }
         AccessibilityNodeInfo t = n;
         int guard = 0;
         while (t != null && guard++ < 12) {

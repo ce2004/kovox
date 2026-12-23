@@ -1,5 +1,8 @@
 package com.accessible.reader;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -100,6 +103,10 @@ final class Updater {
             // this app's own pending intent carries
             s.registerReceiver(statusReceiver, f, "com.accessible.reader.INTERNAL", null);
         }
+        String notified = s.prefs.getString("notifiedVersion", "");
+        if (!notified.isEmpty() && versionNumber(notified) <= versionNumber(installedVersion())) {
+            notifications().cancel(NOTIFICATION_ID);   // that update is installed now
+        }
         s.main.postDelayed(poll, FIRST_CHECK_MS);
     }
 
@@ -197,9 +204,44 @@ final class Updater {
         if (asked) {
             s.speak((r.behind > 1 ? "You are " + r.behind + " versions out of date. " : "")
                     + "Version " + r.version + " is available. Double tap again to install");
-        } else {
+        } else if (s.isOn("Update Notifications")) {
+            // One notification per version, spoken here because the reader ignores its own app's
+            // events. Without permission to notify, saying it once a day is all that's left.
+            boolean canNotify = notifications().areNotificationsEnabled();
+            if (canNotify && r.version.equals(s.prefs.getString("notifiedVersion", ""))) return;
+            if (canNotify) sendNotification(r);
             s.speakQueued("Kovox " + r.version + " is available. Turn the rotor to Settings to install it");
         }
+    }
+
+    static final String CHANNEL = "updates";
+    static final int NOTIFICATION_ID = 1;
+
+    NotificationManager notifications() {
+        return (NotificationManager) s.getSystemService(Context.NOTIFICATION_SERVICE);
+    }
+
+    @SuppressWarnings("deprecation")   // the builder without a channel is for Android 7
+    void sendNotification(Release r) {
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            notifications().createNotificationChannel(new NotificationChannel(
+                    CHANNEL, "Updates", NotificationManager.IMPORTANCE_DEFAULT));
+            b = new Notification.Builder(s, CHANNEL);
+        } else {
+            b = new Notification.Builder(s);
+        }
+        Intent open = new Intent(s, SettingsActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        notifications().notify(NOTIFICATION_ID, b
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("Kovox " + r.version + " is available")
+                .setContentText("Open settings to install it")
+                .setContentIntent(PendingIntent.getActivity(s, 0, open,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
+                .setAutoCancel(true)
+                .build());
+        s.prefs.edit().putString("notifiedVersion", r.version).apply();
     }
 
     static HttpURLConnection open(String url) throws IOException {

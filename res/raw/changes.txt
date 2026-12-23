@@ -1,3 +1,8 @@
+1.5.0
+- Kovox sends a notification when a new version is out. It is on by default, and you can turn it off in settings.
+- In a text field, flick up or down to move the cursor. Kovox says the character or word just before it.
+- Double tap a field you are typing in to jump to the start, and again to jump to the end.
+
 1.4.0
 - Eclipse is called Screen Curtain again.
 - When you check for updates and you are more than one version behind, Kovox says how many.
