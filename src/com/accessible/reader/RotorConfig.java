@@ -16,6 +16,7 @@ final class RotorConfig {
             {"Characters", "Moves by letter"},
             {"Words", "Moves by word"},
             {"Speaking Rate", "How fast Kovox talks"},
+            {"Pitch", "How high or low the voice is"},
             {"Headings", "Jumps between headings"},
             {"Links", "Jumps between links"},
             {"Buttons", "Jumps between buttons"},
@@ -43,11 +44,13 @@ final class RotorConfig {
             {"Actions", "Extra actions, only when the item you are on has some"},
             {"Typing Mode", "Touch or standard typing, only while the keyboard is showing"},
     };
-    static final List<String> OFF_AT_FIRST =
-            Arrays.asList("Buttons", "Text Fields", "Check Boxes", "Screen Curtain");
+    /** Ways of moving around, and the few settings worth a quick turn. The rest are in the menu. */
+    static final List<String> ON_AT_FIRST = Arrays.asList(
+            "Characters", "Words", "Headings", "Links", "Actions",
+            "Speaking Rate", "Pitch", "TTS Engine", "TTS Voice", "Audio Ducking");
 
     static boolean isOn(SharedPreferences p, String name) {
-        return p.getBoolean("rotorHas:" + name, !OFF_AT_FIRST.contains(name));
+        return p.getBoolean("rotorHas:" + name, ON_AT_FIRST.contains(name));
     }
 
     static void setOn(SharedPreferences p, String name, boolean on) {

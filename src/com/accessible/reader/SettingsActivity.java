@@ -269,6 +269,8 @@ public class SettingsActivity extends Activity {
         heading("Speech");
         row("Speaking Rate",
                 "How fast Kovox talks");
+        row("Pitch",
+                "How high or low the voice is. 100 percent is normal");
         row("TTS Engine",
                 "The speech app that Kovox talks through");
         row("TTS Voice",

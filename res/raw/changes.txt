@@ -1,3 +1,8 @@
+1.10.0
+- New Pitch setting, on the rotor and in the settings menu.
+- The rotor is much shorter. The only settings on it are Speaking Rate, Pitch, TTS Engine, TTS Voice and Audio Ducking.
+- Everything else is still in the settings menu. Use Configure rotor to put anything back.
+
 1.9.0
 - New Send feedback button at the top of settings. Send feedback, report a bug, or write about anything else without leaving Kovox.
 

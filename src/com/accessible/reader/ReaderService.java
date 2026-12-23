@@ -2642,6 +2642,13 @@ public class ReaderService extends AccessibilityService {
             case "Check for Updates Every":
                 updater.stepInterval(down);
                 return;
+            case "Pitch":
+                // counted in whole tenths, so repeated steps don't drift
+                pitch = Math.max(5, Math.min(20, Math.round(pitch * 10) + (down ? -1 : 1))) / 10f;
+                prefs.edit().putFloat("pitch", pitch).apply();
+                if (ttsReady) tts.setPitch(pitch);
+                speak("Pitch " + settingValue(name));
+                return;
             case "Speaking Rate": {
                 rate = Math.max(0.5f, Math.min(4f, rate + (down ? -0.1f : 0.1f)));
                 prefs.edit().putFloat("rate", rate).apply();
@@ -2789,6 +2796,7 @@ public class ReaderService extends AccessibilityService {
     String settingValue(String name) {
         switch (name) {
             case "Speaking Rate": return Math.round((rate - 0.5f) / 3.5f * 100f) + " percent";
+            case "Pitch": return Math.round(pitch * 100f) + " percent";
             case "TTS Engine":
                 for (TtsEngine e : ttsEngines) {
                     if (e.packageName == null ? ttsEngine == null : e.packageName.equals(ttsEngine)) return e.label;
