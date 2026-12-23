@@ -1,0 +1,9 @@
+1.1.0
+- New Settings choice on the rotor. Stay on it for a second and a menu opens with every setting.
+- The menu starts with a Back button, which closes it.
+- What's new, in the same menu, lists the changes in each version.
+- You can check for updates and install them from the menu.
+
+1.0.0
+- First release under the name Kovox.
+- New Updates choice on the rotor, to check for new versions and install them.

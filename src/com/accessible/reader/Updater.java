@@ -44,6 +44,7 @@ final class Updater {
 
     final ReaderService s;
     boolean busy;
+    boolean fromMenu;   // the last request came from the settings menu, not the rotor
     volatile boolean closed;
     Release available;
 
@@ -112,6 +113,17 @@ final class Updater {
 
     /** The rotor's "Updates" setting: down checks, then installs; up reads what's new. */
     void flick(boolean down) {
+        fromMenu = false;
+        act(down);
+    }
+
+    /** The settings menu's button: checks, then installs. */
+    void menuPressed() {
+        fromMenu = true;
+        act(true);
+    }
+
+    private void act(boolean down) {
         if (busy) {
             s.speak("Still working on the update");
         } else if (available == null) {
@@ -201,7 +213,8 @@ final class Updater {
         }
         available = r;
         if (asked) {
-            s.speak("Version " + r.version + " is available. Flick up for what's new, down to install");
+            s.speak("Version " + r.version + " is available. "
+                    + (fromMenu ? "Double tap again to install" : "Flick up for what's new, down to install"));
         } else {
             s.speakQueued("Kovox " + r.version + " is available. Choose Updates on the rotor to install it");
         }

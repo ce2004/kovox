@@ -4,7 +4,7 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 
 ## Install
 
-1. On the phone, download Kovox.apk from the latest release on this page and open it. Android will ask you to allow installs from your browser or file manager.
+1. On the phone, download [Kovox.apk](https://github.com/ce2004/kovox/releases/latest/download/Kovox.apk) and open it. That link always gives the newest version. Android will ask you to allow installs from your browser or file manager.
 2. Open Settings, Accessibility, and turn Kovox on. Turn off any other screen reader, since two will talk over each other.
 3. If Android says the setting is restricted, open the app info screen for Kovox, choose More options, then Allow restricted settings, and try again.
 
@@ -28,6 +28,10 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 - Slide up from the bottom edge: Home at the second tone, app switcher at the third
 - Slide down from the top edge: notifications at the second tone, quick settings at the third
 
+## Settings
+
+Turn the rotor to Settings, one turn left of Characters, and stay there for a second. A menu opens with a Back button, what's new, updates, and every setting. Flick up or down on a setting to change it, or double tap a switch. Back closes the menu.
+
 ## Updates
 
 Kovox checks this page for a new release about once a day and tells you when there is one. Turn the rotor to Updates, then:
@@ -46,7 +50,5 @@ Run build.ps1. It makes Kovox.apk. If there is no signing key it creates one in 
 ## Release a new version
 
 1. Change the number in the VERSION file.
-2. Commit the changes.
-3. Run release.ps1 with a text file of what's new: `.\release.ps1 -NotesFile notes.txt`
-
-Kovox reads those notes aloud, so write them as plain sentences.
+2. Add what's new under that number at the top of res/raw/changes.txt. Kovox reads these lines aloud, so write them as plain sentences.
+3. Commit the changes and run release.ps1.

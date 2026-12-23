@@ -400,6 +400,7 @@ public class ReaderService extends AccessibilityService {
             registerReceiver(packageChangeReceiver, packageFilter);
         }
         updater.start();
+        instance = this;
         lastOrientation = getResources().getConfiguration().orientation;
         markDirty();
     }
@@ -433,6 +434,7 @@ public class ReaderService extends AccessibilityService {
             // instance's `main` was holding - not just the one unbindCleanup Runnable itself.
             main.removeCallbacksAndMessages(null);
             if (updater != null) updater.close();
+            if (instance == ReaderService.this) instance = null;
             try {
                 if (layer != null) wm.removeView(layer);
             } catch (Exception ignored) {
@@ -2165,6 +2167,7 @@ public class ReaderService extends AccessibilityService {
      *  still gets spoken in full, nothing here is ever filtered or skipped, it just doesn't jump
      *  the queue ahead of whatever else (e.g. notifications) was already waiting to be heard. */
     void setCurrent(final Item it, boolean say, boolean swiped, String windowTitle, boolean flush) {
+        main.removeCallbacks(openSettingsTask);   // moved on, so not staying on "Settings"
         current = it;
         textPos = -1;
         actionIndex = -1;
@@ -2472,6 +2475,7 @@ public class ReaderService extends AccessibilityService {
         Item c = current;
         if (c != null && !customActions(c.node).isEmpty()) o.add("Actions");
         if (keyboardShown) o.add("Typing Mode");
+        o.add("Settings");   // last, so it is always one turn left of Characters
         return o;
     }
 
@@ -2486,6 +2490,8 @@ public class ReaderService extends AccessibilityService {
         sounds.play(clockwise ? sounds.rotorRight : sounds.rotorLeft);
         haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
         speak(rotor);
+        main.removeCallbacks(openSettingsTask);
+        if ("Settings".equals(rotor)) main.postDelayed(openSettingsTask, SETTINGS_DWELL_MS);
     }
 
     void rotorFlick(final boolean down) {
@@ -2496,10 +2502,18 @@ public class ReaderService extends AccessibilityService {
             // block navigation elsewhere while it resolves. postDelayed instead of sleep() so
             // nothing is blocked while waiting for the app's own value to catch up either.
             final AccessibilityNodeInfo n = c.node;
+            final boolean ownMenu = getPackageName().contentEquals(
+                    n.getPackageName() == null ? "" : n.getPackageName());
             io.post(new Runnable() {
                 public void run() {
                     n.performAction(down ? AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
                             : AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                    if (ownMenu) {
+                        // applySetting() already spoke the new value
+                        n.refresh();
+                        c.label = describe(n);
+                        return;
+                    }
                     io.postDelayed(new Runnable() {
                         public void run() {
                             n.refresh();
@@ -2529,14 +2543,6 @@ public class ReaderService extends AccessibilityService {
             case "Words":
                 textStep(down, "Words".equals(rotor));
                 return;
-            case "Speaking Rate": {
-                rate = Math.max(0.5f, Math.min(4f, rate + (down ? -0.1f : 0.1f)));
-                prefs.edit().putFloat("rate", rate).apply();
-                if (ttsReady) tts.setSpeechRate(rate);
-                int pct = Math.round((rate - 0.5f) / 3.5f * 100f);
-                speak("Speaking rate " + pct + " percent");
-                return;
-            }
             case "Headings":
             case "Links":
                 jumpTo(down, "Headings".equals(rotor));
@@ -2549,6 +2555,25 @@ public class ReaderService extends AccessibilityService {
                 if (actionIndex < 0) actionIndex = acts.size() - 1;
                 if (actionIndex >= acts.size()) actionIndex = 0;
                 speak(acts.get(actionIndex).getLabel().toString());
+                return;
+            }
+            case "Settings":
+                openSettings();
+                return;
+            default:
+                applySetting(rotor, down);
+        }
+    }
+
+    /** One step of a setting, spoken. Shared by the rotor and the settings menu. */
+    void applySetting(String name, boolean down) {
+        switch (name) {
+            case "Speaking Rate": {
+                rate = Math.max(0.5f, Math.min(4f, rate + (down ? -0.1f : 0.1f)));
+                prefs.edit().putFloat("rate", rate).apply();
+                if (ttsReady) tts.setSpeechRate(rate);
+                int pct = Math.round((rate - 0.5f) / 3.5f * 100f);
+                speak("Speaking rate " + pct + " percent");
                 return;
             }
             case "Typing Mode":
@@ -2625,6 +2650,98 @@ public class ReaderService extends AccessibilityService {
                 cycleTtsVoice(down);
                 return;
             default:
+        }
+    }
+
+    /** The settings that are only on or off, for the menu's switches. */
+    boolean isOn(String name) {
+        switch (name) {
+            case "Audio Ducking": return duckAudio;
+            case "Auto Scroll Position": return autoScrollPosition;
+            case "Touch Typing": return touchTyping;
+            default: return false;
+        }
+    }
+
+    /** Flips an on/off setting without speaking, and returns the new state. */
+    boolean toggle(String name) {
+        switch (name) {
+            case "Audio Ducking":
+                duckAudio = !duckAudio;
+                prefs.edit().putBoolean("duckAudio", duckAudio).apply();
+                if (!duckAudio) releaseDuckFocusCheck.run();
+                break;
+            case "Auto Scroll Position":
+                autoScrollPosition = !autoScrollPosition;
+                prefs.edit().putBoolean("autoScrollPosition", autoScrollPosition).apply();
+                break;
+            case "Touch Typing":
+                touchTyping = !touchTyping;
+                prefs.edit().putBoolean("touchTyping", touchTyping).apply();
+                break;
+            default:
+        }
+        return isOn(name);
+    }
+
+    String streamPercent(int stream) {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int max = am.getStreamMaxVolume(stream);
+        return (max > 0 ? Math.round(am.getStreamVolume(stream) * 100f / max) : 0) + " percent";
+    }
+
+    /** What the settings menu shows after a setting's name. */
+    String settingValue(String name) {
+        switch (name) {
+            case "Speaking Rate": return Math.round((rate - 0.5f) / 3.5f * 100f) + " percent";
+            case "TTS Engine":
+                for (TtsEngine e : ttsEngines) {
+                    if (e.packageName == null ? ttsEngine == null : e.packageName.equals(ttsEngine)) return e.label;
+                }
+                return "Device default";
+            case "TTS Voice": return ttsVoiceName == null ? "automatic" : ttsVoiceName;
+            case "Accessibility Volume": return Math.round(speechVolume * 100f) + " percent";
+            case "Media Volume": return streamPercent(AudioManager.STREAM_MUSIC);
+            case "Ring Volume": return streamPercent(AudioManager.STREAM_RING);
+            case "Notification Volume": return streamPercent(AudioManager.STREAM_NOTIFICATION);
+            case "Alarm Volume": return streamPercent(AudioManager.STREAM_ALARM);
+            case "Call Volume": return streamPercent(AudioManager.STREAM_VOICE_CALL);
+            case "Tap Timing": return doubleTapMs + " milliseconds";
+            case "Multi-tap Timing": return multiRetapMs + " milliseconds";
+            case "Explore Delay": return holdExploreMs + " milliseconds";
+            case "Multi-tap Max Duration": return multiTapMaxMs + " milliseconds";
+            case "Split Tap Arm Delay": return splitTapArmMs + " milliseconds";
+            case "Split Tap Window": return splitTapMs + " milliseconds";
+            case "Long Press Delay": return longPressMs + " milliseconds";
+            case "Volume Key Repeat": return volumeRepeatMs + " milliseconds";
+            default: return "";
+        }
+    }
+
+    static final long SETTINGS_DWELL_MS = 1000;
+    static volatile ReaderService instance;   // for SettingsActivity, which runs in this process
+
+    final Runnable openSettingsTask = new Runnable() {
+        public void run() {
+            if ("Settings".equals(rotor)) openSettings();
+        }
+    };
+
+    void openSettings() {
+        main.removeCallbacks(openSettingsTask);
+        if (isKeyguardLocked()) {
+            speak("Unlock to open settings");
+            return;
+        }
+        // leave the rotor on something useful, so flicking in the menu doesn't reopen it
+        rotor = "Characters";
+        prefs.edit().putString("rotor", rotor).apply();
+        try {
+            startActivity(new Intent(this, SettingsActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        } catch (Exception e) {
+            Log.w(TAG, "openSettings", e);
+            speak("Couldn't open settings");
         }
     }
 
@@ -3286,7 +3403,13 @@ public class ReaderService extends AccessibilityService {
     public void onAccessibilityEvent(AccessibilityEvent ev) {
         int t = ev.getEventType();
         CharSequence pkg = ev.getPackageName();
-        if (pkg != null && getPackageName().contentEquals(pkg)) return;
+        if (pkg != null && getPackageName().contentEquals(pkg)) {
+            // only the settings menu's screen changes matter; the touch layer's own events don't
+            if (SettingsActivity.visible == 0) return;
+            if (t != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                    && t != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+                    && t != AccessibilityEvent.TYPE_VIEW_SCROLLED) return;
+        }
         switch (t) {
             case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED: {
                 CharSequence cls = ev.getClassName();

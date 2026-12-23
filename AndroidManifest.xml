@@ -36,6 +36,13 @@
         android:allowBackup="false"
         android:directBootAware="true">
 
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="com.accessible.reader.settings"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
+
         <service
             android:name=".ReaderService"
             android:label="Kovox"
