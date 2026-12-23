@@ -20,36 +20,47 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The menu behind the rotor's "Settings": a Back button, updates and what's new, then every
- * setting. The changelog is a second copy of this activity, so that opening and closing it is an
- * ordinary screen change that the reader already follows.
+ * The menu behind the rotor's "Settings": updates and what's new, then the settings, with the
+ * timing ones on an advanced page. Back sits above the scrolling part, so it is always on screen.
+ * Each page is another copy of this activity, so that opening and closing it is an ordinary
+ * screen change that the reader already follows.
  */
 public class SettingsActivity extends Activity {
-    static final String EXTRA_CHANGELOG = "changelog";
+    static final String EXTRA_PAGE = "page";
+    static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2;
     static final String KEY_ABOUT = "com.accessible.reader.ABOUT";   // read by describe()
     static int visible;   // copies on screen; ReaderService ignores its own app's events otherwise
+    static SettingsActivity showing;
 
     LinearLayout list;
     Button updateButton;
     final List<Row> rows = new ArrayList<>();
+    final List<Switch> switches = new ArrayList<>();   // tagged with their setting's name
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        boolean changelog = getIntent().getBooleanExtra(EXTRA_CHANGELOG, false);
-        setTitle(changelog ? "What's new" : "Kovox settings");
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFitsSystemWindows(true);
-        scroll.addView(list);
-        setContentView(scroll);
+        int page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
+        setTitle(page == PAGE_CHANGELOG ? "What's new"
+                : page == PAGE_ADVANCED ? "Advanced settings" : "Kovox settings");
+        LinearLayout screen = new LinearLayout(this);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setFitsSystemWindows(true);
+        list = screen;   // so Back is added above the scrolling part
         button("Back", new View.OnClickListener() {
             public void onClick(View v) {
                 finish();
             }
         });
-        if (changelog) buildChangelog();
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(list);
+        screen.addView(scroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(screen);
+        if (page == PAGE_CHANGELOG) buildChangelog();
+        else if (page == PAGE_ADVANCED) buildAdvanced();
         else buildSettings();
     }
 
@@ -57,6 +68,7 @@ public class SettingsActivity extends Activity {
     protected void onStart() {
         super.onStart();
         visible++;
+        showing = this;
         if (ReaderService.instance == null) finish();   // nothing to change while it's off
         else refresh();
     }
@@ -64,22 +76,20 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onStop() {
         visible--;
+        if (showing == this) showing = null;
         super.onStop();
     }
 
     void buildSettings() {
-        button("What's new", new View.OnClickListener() {
-            public void onClick(View v) {
-                startActivity(new Intent(SettingsActivity.this, SettingsActivity.class)
-                        .putExtra(EXTRA_CHANGELOG, true));
-            }
-        });
+        link("What's new", PAGE_CHANGELOG);
         updateButton = button("Check for updates", new View.OnClickListener() {
             public void onClick(View v) {
                 ReaderService s = ReaderService.instance;
                 if (s != null) s.updater.menuPressed();
             }
         });
+        toggle("Eclipse",
+                "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
         heading("Speech");
         row("Speaking Rate",
                 "How fast Kovox talks");
@@ -106,7 +116,11 @@ public class SettingsActivity extends Activity {
                 "Alarms and timers");
         row("Call Volume",
                 "The other person during a call");
-        heading("Timing");
+        heading("More");
+        link("Advanced settings", PAGE_ADVANCED);
+    }
+
+    void buildAdvanced() {
         row("Tap Timing",
                 "How long Kovox waits for the second tap of a double tap. Lower feels faster, higher is easier");
         row("Multi-tap Timing",
@@ -164,6 +178,15 @@ public class SettingsActivity extends Activity {
         return b;
     }
 
+    void link(String text, final int page) {
+        button(text, new View.OnClickListener() {
+            public void onClick(View v) {
+                startActivity(new Intent(SettingsActivity.this, SettingsActivity.class)
+                        .putExtra(EXTRA_PAGE, page));
+            }
+        });
+    }
+
     void heading(String text) {
         add(new TextView(this) {
             @Override
@@ -194,7 +217,8 @@ public class SettingsActivity extends Activity {
             }
         }, setting + "\n" + about);
         w.setContentDescription(setting);   // the explanation is spoken last, from the extras
-        w.setChecked(ReaderService.instance != null && ReaderService.instance.isOn(setting));
+        w.setTag(setting);
+        switches.add(w);   // refresh() sets the state
         // no speech here: the reader already says an item's new state when it changes
         w.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -207,6 +231,7 @@ public class SettingsActivity extends Activity {
     void refresh() {
         for (Row r : rows) r.refresh();
         ReaderService s = ReaderService.instance;
+        if (s != null) for (Switch w : switches) w.setChecked(s.isOn((String) w.getTag()));
         if (updateButton != null && s != null && s.updater.available != null) {
             updateButton.setText("Install version " + s.updater.available.version);
         }

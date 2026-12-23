@@ -76,7 +76,7 @@ import java.util.Set;
  *   three-finger swipe      scroll a page (up / down / left / right)
  *   three-finger tap        speak position information
  *   three-finger double tap speech on or off
- *   three-finger triple tap screen curtain on or off
+ *   three-finger triple tap Eclipse (the screen curtain) on or off
  *   four-finger tap         first item (top half) / last item (bottom half)
  *   slide up from bottom    touching the edge plays tone 1; lift at tone 2: Home; tone 3: app switcher
  *   slide down from top     touching the edge plays tone 1; lift at tone 2: notifications; tone 3: quick settings
@@ -1591,6 +1591,7 @@ public class ReaderService extends AccessibilityService {
         pxPerMm = displayContext.getResources().getDisplayMetrics().xdpi / 25.4f;
         wm = (WindowManager) displayContext.getSystemService(WINDOW_SERVICE);
         layer = new TouchLayer(displayContext);
+        setCurtain(curtain);   // a new layer starts clear; never uncover the screen by surprise
         lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
@@ -2657,6 +2658,7 @@ public class ReaderService extends AccessibilityService {
             case "Audio Ducking": return duckAudio;
             case "Auto Scroll Position": return autoScrollPosition;
             case "Touch Typing": return touchTyping;
+            case "Eclipse": return curtain;
             default: return false;
         }
     }
@@ -2664,6 +2666,9 @@ public class ReaderService extends AccessibilityService {
     /** Flips an on/off setting without speaking, and returns the new state. */
     boolean toggle(String name) {
         switch (name) {
+            case "Eclipse":
+                setCurtain(!curtain);
+                break;
             case "Audio Ducking":
                 duckAudio = !duckAudio;
                 prefs.edit().putBoolean("duckAudio", duckAudio).apply();
@@ -3242,10 +3247,16 @@ public class ReaderService extends AccessibilityService {
         }
     }
 
+    /** Eclipse, the screen curtain: blacks the screen out while everything keeps working. */
+    void setCurtain(boolean on) {
+        curtain = on;
+        if (layer != null) layer.setBackgroundColor(on ? 0xFF000000 : 0x00000000);
+    }
+
     void toggleCurtain() {
-        curtain = !curtain;
-        layer.setBackgroundColor(curtain ? 0xFF000000 : 0x00000000);
-        speak(curtain ? "Screen curtain on" : "Screen curtain off");
+        setCurtain(!curtain);
+        speak(curtain ? "Eclipse on" : "Eclipse off");
+        if (SettingsActivity.showing != null) SettingsActivity.showing.refresh();
     }
 
     /** Announces the range of rows now visible after scrolling settles (the rotor's "Auto Scroll
