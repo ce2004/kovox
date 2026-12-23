@@ -1,3 +1,8 @@
+1.15.1
+- Punctuation is spoken by name when you type it, delete it, move past it, or land on a key for it. This includes exclamation marks, question marks and many more.
+- In braille, punctuation at the end of a word is spoken when you finish the word.
+- Text fields say text field and is editing first, then what is typed. They no longer say the text twice.
+
 1.15.0
 - Open any app in braille from the home screen, with any launcher. Turn the rotor to Braille Screen Input, or double tap with a finger at each side of the screen, and type part of the app's name.
 - Swipe up or down to go through the matches, and swipe right with two fingers to open the one you hear.

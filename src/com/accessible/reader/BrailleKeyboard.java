@@ -497,7 +497,7 @@ final class BrailleKeyboard {
                 if (word == null) return;
                 sound(s.sounds.brailleSpace);
                 boolean words = choice(FEEDBACK) == 0 || choice(FEEDBACK) == 2;
-                if (words && !word.isEmpty()) sayTyped(word);
+                if (words && !word.isEmpty()) sayTyped(Symbols.word(word));
                 else if (choice(FEEDBACK) != 3) say("space");
                 return;
             }

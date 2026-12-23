@@ -3353,8 +3353,7 @@ public class ReaderService extends AccessibilityService {
                 }
                 fieldOpeningUntil = f == null ? 0 : SystemClock.uptimeMillis() + 400;
                 if (f == null || braille.open) return;
-                String say = describe(f), place = cursorPlace(f);
-                if (!say.contains("is editing")) say += ", is editing";
+                String say = describeField(f, true), place = cursorPlace(f);
                 speak(place.isEmpty() ? say : say + ", " + place);
             }
         }, 350);
@@ -4178,13 +4177,9 @@ public class ReaderService extends AccessibilityService {
     static String spellIfShort(String s) {
         if (s.length() == 1) {
             char c = s.charAt(0);
-            if (c == ' ') return "space";
-            if (c == '\n') return "new line";
-            if (c == '.') return "period";
-            if (c == ',') return "comma";
             if (Character.isUpperCase(c)) return "cap " + c;
         }
-        return s;
+        return Symbols.spell(s);
     }
 
     static String joined(List<CharSequence> parts) {
@@ -4532,34 +4527,40 @@ public class ReaderService extends AccessibilityService {
         return r == null ? "" : r.toString();
     }
 
+    /** What the field is for, that it is a text field, then what is typed in it. */
+    static String describeField(AccessibilityNodeInfo n, boolean editing) {
+        String text = typedText(n).trim(), name = "";
+        AccessibilityNodeInfo lb = n.getLabeledBy();
+        CharSequence[] names = {n.getContentDescription(), lb == null ? null : ownText(lb), n.getHintText()};
+        for (CharSequence s : names) {
+            // some apps repeat the typed text as the field's name
+            if (TextUtils.isEmpty(s) || s.toString().trim().equalsIgnoreCase(text)) continue;
+            name = s.toString().trim();
+            if (!name.isEmpty()) break;
+        }
+        StringBuilder b = new StringBuilder(name);
+        append(b, "text field");
+        if (editing) append(b, "is editing");
+        if (!n.isEnabled()) append(b, "dimmed");
+        if (!text.isEmpty()) append(b, Symbols.spell(text));
+        return b.toString();
+    }
+
     /** VoiceOver's order: name, value, kind of control, then state. */
     String describe(AccessibilityNodeInfo n) {
         StringBuilder b = new StringBuilder();
         String cls = className(n);
         CharSequence desc = n.getContentDescription();
         CharSequence text = n.getText();
-        if (isTextField(n)) {
-            String name = "";
-            AccessibilityNodeInfo lb = n.getLabeledBy();
-            CharSequence hint = n.getHintText();
-            if (!TextUtils.isEmpty(desc)) name = desc.toString().trim();
-            else if (lb != null) name = ownText(lb);
-            if (name.isEmpty() && !TextUtils.isEmpty(hint)) name = hint.toString().trim();
-            boolean showingHint = n.isShowingHintText();
-            if (!name.isEmpty()) b.append(name);
-            if (!TextUtils.isEmpty(text) && !showingHint) append(b, text.toString());
-            append(b, "text field");
-            // isFocused() is just Android's raw input focus, which an app can set on load
-            // before the user has touched anything; only call it "editing" once the keyboard
-            // Reader would need to type into it is actually up.
-            if (n.isFocused() && keyboardShown) append(b, "is editing");
-            if (!n.isEnabled()) append(b, "dimmed");
-            return b.toString();
-        }
+        // isFocused() is just Android's raw input focus, which an app can set on load before the
+        // user has touched anything; only call it "editing" once the keyboard Reader would need
+        // to type into it is actually up.
+        if (isTextField(n)) return describeField(n, n.isFocused() && keyboardShown);
         String name;
         if (!TextUtils.isEmpty(desc)) name = desc.toString().trim();
         else if (!TextUtils.isEmpty(text)) name = text.toString().trim();
         else name = childText(n, 0);
+        name = Symbols.spell(name);   // a key or button that is only a symbol
         if (n.isSelected()) b.append("selected");
         if (!name.isEmpty()) append(b, name);
         String value = valueOf(n);
