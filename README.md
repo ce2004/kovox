@@ -44,6 +44,10 @@ Kovox checks this page for a new release every minute while the phone is awake, 
 
 Nothing installs until you ask, unless you turn on Automatic Updates in the settings menu. It is off by default and needs Android 12 or later. Speech stops for a moment while Android swaps the app, then Kovox says its new version number. Your settings are kept.
 
+## Feedback
+
+Send feedback is at the top of the settings menu. Choose Send feedback, Report a bug or Other, and write your message. It goes privately to the maker of Kovox. It includes your email address only if you type one, and your Kovox version, Android version and phone model only if that switch is on. Messages are deleted after 90 days. The program that receives them is server/feedback.py.
+
 ## Build
 
 You need Windows, a Microsoft JDK, and the Android SDK build tools and platform. By default build.ps1 looks for the SDK in the android-sdk folder of your user folder, and for the JDK in Program Files\Microsoft or the jdk folder of your user folder.

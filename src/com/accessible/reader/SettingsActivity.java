@@ -8,6 +8,7 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
@@ -28,7 +29,8 @@ import java.util.List;
 public class SettingsActivity extends Activity {
     static final String EXTRA_PAGE = "page";
     static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2,
-            PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4;
+            PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4, PAGE_FEEDBACK = 5, PAGE_WRITE = 6;
+    static final String EXTRA_TYPE = "type";   // for PAGE_WRITE: feedback, bug or other
     static final String KEY_ABOUT = "com.accessible.reader.ABOUT";   // read by describe()
     static int visible;   // copies on screen; ReaderService ignores its own app's events otherwise
     static SettingsActivity showing;
@@ -45,7 +47,9 @@ public class SettingsActivity extends Activity {
         setTitle(page == PAGE_CHANGELOG ? "What's new"
                 : page == PAGE_ADVANCED ? "Advanced settings"
                 : page == PAGE_ROTOR ? "Configure rotor"
-                : page == PAGE_ROTOR_ORDER ? "Rotor order" : "Kovox settings");
+                : page == PAGE_ROTOR_ORDER ? "Rotor order"
+                : page == PAGE_FEEDBACK ? "Feedback"
+                : page == PAGE_WRITE ? typeName(getIntent().getStringExtra(EXTRA_TYPE)) : "Kovox settings");
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setFitsSystemWindows(true);
@@ -64,6 +68,8 @@ public class SettingsActivity extends Activity {
         setContentView(screen);
         if (page == PAGE_CHANGELOG) buildChangelog();
         else if (page == PAGE_ADVANCED) buildAdvanced();
+        else if (page == PAGE_FEEDBACK) buildFeedback();
+        else if (page == PAGE_WRITE) buildWrite(getIntent().getStringExtra(EXTRA_TYPE));
         else if (page == PAGE_SETTINGS) buildSettings();   // onStart builds the rotor pages
         // notifications are on by default, but Android 13 and later want the user's word first
         ReaderService s = ReaderService.instance;
@@ -118,10 +124,104 @@ public class SettingsActivity extends Activity {
     protected void onStop() {
         visible--;
         if (showing == this) showing = null;
+        if (message != null) Feedback.drafts.put(getIntent().getStringExtra(EXTRA_TYPE), message.getText().toString());
         super.onStop();
     }
 
+    // ---- feedback ----
+
+    static String typeName(String type) {
+        return "bug".equals(type) ? "Report a bug" : "other".equals(type) ? "Other" : "Send feedback";
+    }
+
+    void buildFeedback() {
+        for (final String type : new String[]{"feedback", "bug", "other"}) {
+            button(typeName(type), new View.OnClickListener() {
+                public void onClick(View v) {
+                    startActivity(new Intent(SettingsActivity.this, SettingsActivity.class)
+                            .putExtra(EXTRA_PAGE, PAGE_WRITE).putExtra(EXTRA_TYPE, type));
+                }
+            });
+        }
+    }
+
+    EditText field(String hint, int inputType, int limit) {
+        EditText e = add(new EditText(this), "");
+        e.setHint(hint);
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | inputType);
+        e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(limit)});
+        return e;
+    }
+
+    EditText message;   // null except on the writing page
+
+    void buildWrite(final String type) {
+        ReaderService s = ReaderService.instance;
+        if (s == null) return;   // onStart closes the page
+        message = field("bug".equals(type) ? "What went wrong, and what were you doing?" : "Your message",
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        | android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT, Feedback.MAX_MESSAGE);
+        if (Feedback.drafts.get(type) != null) message.setText(Feedback.drafts.get(type));
+        final EditText reply = field("Your email, only if you want a reply",
+                android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, Feedback.MAX_REPLY);
+        final String details = Feedback.phoneDetails(s.updater.installedVersion());
+        final String about = "Adds this to your message: " + details;
+        final Switch include = add(new Switch(this) {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
+                super.onInitializeAccessibilityNodeInfo(n);
+                n.getExtras().putString(KEY_ABOUT, about);
+            }
+        }, "Include phone details\n" + about);
+        include.setContentDescription("Include phone details");
+        include.setChecked("bug".equals(type));
+        final Button send = button("Send", null);
+        send.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String text = message.getText().toString().trim();
+                if (text.isEmpty()) {
+                    say("Write a message first");
+                    return;
+                }
+                send.setClickable(false);   // one press, one message
+                say("Sending");
+                Feedback.send(type, text, reply.getText().toString().trim(),
+                        include.isChecked() ? details : "", new Feedback.Done() {
+                    public void result(final int status) {
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                send.setClickable(true);
+                                sent(type, status);
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        note("Goes privately to the maker of Kovox and is deleted after 90 days.");
+    }
+
+    void sent(String type, int status) {
+        if (status == 200) {
+            message.setText("");   // so onStop doesn't keep it as a draft
+            Feedback.drafts.remove(type);
+            say("Sent, thank you");
+            finish();
+        } else if (status == 429) {
+            say("Too many messages for now. Yours is still here, so try again in an hour");
+        } else {
+            say("Couldn't send it. Your message is still here, so check your connection and try again");
+        }
+    }
+
+    static void say(String text) {
+        ReaderService s = ReaderService.instance;
+        if (s != null) s.speak(text);
+    }
+
     void buildSettings() {
+        link("Send feedback", PAGE_FEEDBACK);
         heading("Updates");
         link("What's new", PAGE_CHANGELOG);
         updateButton = button("Check for updates", new View.OnClickListener() {

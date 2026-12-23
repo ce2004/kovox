@@ -3620,7 +3620,12 @@ public class ReaderService extends AccessibilityService {
             if (SettingsActivity.visible == 0) return;
             if (t != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                     && t != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-                    && t != AccessibilityEvent.TYPE_VIEW_SCROLLED) return;
+                    && t != AccessibilityEvent.TYPE_VIEW_SCROLLED
+                    // and typing, on the feedback page
+                    && !(ev.getClassName() != null && ev.getClassName().toString().endsWith("EditText")
+                        && (t == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+                            || t == AccessibilityEvent.TYPE_VIEW_TEXT_SELECTION_CHANGED
+                            || t == AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY))) return;
         }
         switch (t) {
             case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED: {

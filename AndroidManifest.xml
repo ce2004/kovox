@@ -41,6 +41,8 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:excludeFromRecents="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden"
+            android:windowSoftInputMode="adjustResize"
             android:taskAffinity="com.accessible.reader.settings"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />
 

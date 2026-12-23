@@ -1,3 +1,6 @@
+1.9.0
+- New Send feedback button at the top of settings. Send feedback, report a bug, or write about anything else without leaving Kovox.
+
 1.8.0
 - New Rotor heading in settings. Configure rotor lets you choose what is on the rotor, and Change order moves things around.
 - New rotor choices you can turn on: Buttons, Text Fields, Check Boxes and Screen Curtain.
