@@ -1,3 +1,7 @@
+1.12.1
+- Text fields are recognized in more apps, including ones that don't fully describe their fields to screen readers.
+- Kovox now follows whichever text field the keyboard is typing into, so moving the cursor works there too.
+
 1.12.0
 - Fixed the volume running away when you press power and volume together, or hold both volume buttons. Kovox now stops and puts the volume back where it was.
 - New Combine Media and Accessibility Volumes switch in settings, under Audio. It is off by default.

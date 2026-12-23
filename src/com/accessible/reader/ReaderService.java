@@ -4010,11 +4010,11 @@ public class ReaderService extends AccessibilityService {
                 it.windowId = w != null ? w.getId() : ev.getWindowId();
                 it.windowType = w != null ? w.getType() : -1;
                 it.label = label;
-                it.editable = n.isEditable();
+                it.editable = isTextField(n);
                 it.heading = isHeadingOf(n);
                 it.link = "link".equalsIgnoreCase(roleDescription(n)) || className(n).endsWith("URLSpan")
                         || "link".equalsIgnoreCase(chromeRole(n));
-                it.adjustable = n.getRangeInfo() != null && !n.isEditable();
+                it.adjustable = n.getRangeInfo() != null && !isTextField(n);
                 it.hasActions = !customActions(n).isEmpty();
                 setCurrent(it, true);
                 return;
@@ -4202,10 +4202,12 @@ public class ReaderService extends AccessibilityService {
             if (root == null) continue;
             walk(root, false, wi, out, 0);
         }
-        snapshot = out;
-        windows = wins;
         boolean kb = false;
         for (WinInfo w : wins) if (w.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) kb = true;
+        AccessibilityNodeInfo typing = kb ? typingField() : null;
+        if (typing != null) includeField(typing, wins, out);
+        snapshot = out;
+        windows = wins;
         if (kb != keyboardShown) {
             keyboardShown = kb;
             sounds.play(kb ? sounds.keyboardUp : sounds.keyboardDown);
@@ -4223,6 +4225,8 @@ public class ReaderService extends AccessibilityService {
                 }
             }
         }
+        // focus can also arrive after the keyboard, or move to another field while it is up
+        if (typing != null) editingNode = typing;
         Item c = current;
         if (c != null) {
             int i = indexOf(out, c);
@@ -4280,6 +4284,41 @@ public class ReaderService extends AccessibilityService {
         }
     }
 
+    /** The text field Android says has input focus, or null. */
+    AccessibilityNodeInfo typingField() {
+        try {
+            AccessibilityNodeInfo f = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            return f != null && isTextField(f) ? f : null;
+        } catch (Exception e) {
+            Log.w(TAG, "typingField", e);
+            return null;
+        }
+    }
+
+    /** Makes sure the field being typed into can be reached, even if walk() never got to it
+     *  because the app reports something around it as hidden. */
+    void includeField(AccessibilityNodeInfo f, List<WinInfo> wins, List<Item> out) {
+        for (Item it : out) if (it.node.equals(f)) return;
+        for (WinInfo w : wins) {
+            if (w.id != f.getWindowId()) continue;
+            ArrayList<Item> one = new ArrayList<>();
+            add(f, describe(f), w, one);
+            if (one.isEmpty()) return;
+            Item field = one.get(0);
+            int at = out.size();
+            for (int i = 0; i < out.size(); i++) {
+                if (out.get(i).windowId != w.id) continue;
+                if (out.get(i).r.top > field.r.top) {
+                    at = i;
+                    break;
+                }
+                at = i + 1;
+            }
+            out.add(at, field);
+            return;
+        }
+    }
+
     void walk(AccessibilityNodeInfo n, boolean underAct, WinInfo w, List<Item> out, int depth) {
         if (n == null || depth > 60) return;
         if (!n.isVisibleToUser()) return;
@@ -4318,11 +4357,11 @@ public class ReaderService extends AccessibilityService {
         it.label = label;
         it.windowId = w.id;
         it.windowType = w.type;
-        it.editable = n.isEditable();
+        it.editable = isTextField(n);
         it.heading = isHeadingOf(n);
         it.link = "link".equalsIgnoreCase(roleDescription(n)) || className(n).endsWith("URLSpan")
                 || "link".equalsIgnoreCase(chromeRole(n));
-        it.adjustable = n.getRangeInfo() != null && !n.isEditable();
+        it.adjustable = n.getRangeInfo() != null && !isTextField(n);
         it.hasActions = !customActions(n).isEmpty();
         out.add(it);
     }
@@ -4346,7 +4385,14 @@ public class ReaderService extends AccessibilityService {
     static boolean isActionable(AccessibilityNodeInfo n) {
         boolean collection = n.getCollectionInfo() != null;
         return (!collection && (n.isClickable() || n.isLongClickable())) || n.isCheckable()
-                || n.isEditable() || (n.isFocusable() && !ownText(n).isEmpty()) || n.getRangeInfo() != null;
+                || isTextField(n) || (n.isFocusable() && !ownText(n).isEmpty()) || n.getRangeInfo() != null;
+    }
+
+    /** Not every app sets the editable flag on its text fields. Accepting typed text, or calling
+     *  itself an EditText, says the same thing. */
+    static boolean isTextField(AccessibilityNodeInfo n) {
+        return n.isEditable() || (n.getActions() & AccessibilityNodeInfo.ACTION_SET_TEXT) != 0
+                || className(n).endsWith("EditText");
     }
 
     static String ownText(AccessibilityNodeInfo n) {
@@ -4384,7 +4430,7 @@ public class ReaderService extends AccessibilityService {
         String cls = className(n);
         CharSequence desc = n.getContentDescription();
         CharSequence text = n.getText();
-        if (n.isEditable()) {
+        if (isTextField(n)) {
             String name = "";
             AccessibilityNodeInfo lb = n.getLabeledBy();
             CharSequence hint = n.getHintText();
@@ -4477,7 +4523,7 @@ public class ReaderService extends AccessibilityService {
         if (isSwitch(cls)) return "switch button";
         if (cls.endsWith("CheckBox")) return "check box";
         if (cls.endsWith("RadioButton")) return "radio button";
-        if (cls.endsWith("SeekBar") || (n.getRangeInfo() != null && !n.isEditable())) return "adjustable";
+        if (cls.endsWith("SeekBar") || (n.getRangeInfo() != null && !isTextField(n))) return "adjustable";
         if (cls.endsWith("ImageView") && !n.isClickable()) return "image";
         if (cls.endsWith("Button") || cls.endsWith("ImageButton")) return "button";
         if (n.isClickable() && !cls.endsWith("TextView")) return "button";
