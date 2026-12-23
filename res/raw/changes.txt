@@ -1,3 +1,7 @@
+1.12.0
+- Fixed the volume running away when you press power and volume together, or hold both volume buttons. Kovox now stops and puts the volume back where it was.
+- New Combine Media and Accessibility Volumes switch in settings, under Audio. It is off by default.
+
 1.11.0
 - Accessibility volume is now completely separate from media volume. Kovox can stay loud with media all the way down.
 - Hold one finger on the screen and press the volume buttons to change accessibility volume. Hold two fingers to change the ringer.

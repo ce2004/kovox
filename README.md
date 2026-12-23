@@ -37,7 +37,7 @@ The rotor starts with Characters, Words, Headings, Links, Speaking Rate, Pitch, 
 
 ## Volume
 
-Kovox has its own volume, separate from media, on Android 8 or later. The volume buttons change media. Hold one finger on the screen to change Kovox's volume instead, or two fingers for the ringer. All three can be changed under Audio in the settings menu.
+Kovox has its own volume, separate from media, on Android 8 or later. The volume buttons change media. Hold one finger on the screen to change Kovox's volume instead, or two fingers for the ringer. All three can be changed under Audio in the settings menu, where you can also combine media and accessibility volume so they move together.
 
 ## Updates
 

@@ -288,6 +288,8 @@ public class SettingsActivity extends Activity {
                 "What they change while you hold one finger on the screen");
         row("Volume Buttons, Two Fingers Held",
                 "What they change while you hold two fingers on the screen");
+        toggle(ReaderService.COMBINE,
+                "When on, the two always move together. When off, each has its own level");
         row("Accessibility Volume",
                 "How loud Kovox and its sounds are, separate from media");
         row("Media Volume",
@@ -435,6 +437,7 @@ public class SettingsActivity extends Activity {
                 ReaderService s = ReaderService.instance;
                 if (s == null) return;
                 w.setChecked(s.toggle(setting));
+                refresh();   // some switches change what another setting shows
                 if (w.isChecked() && "Update Notifications".equals(setting)) askToNotify();
                 if (w.isChecked() && "Automatic Updates".equals(setting)) allowInstalls(s);
             }

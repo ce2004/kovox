@@ -488,6 +488,7 @@ public class ReaderService extends AccessibilityService {
 
     @Override
     public boolean onUnbind(Intent intent) {
+        undoVolumeKey();   // switched off with the volume buttons, most likely
         // Speak "Kovox off" without blocking main - the eventual onDone/onError callback for
         // utterance id "off" (in `progress` below) is itself delivered on main, so synchronously
         // blocking main here to wait for it would deadlock main against its own callback and
@@ -515,10 +516,7 @@ public class ReaderService extends AccessibilityService {
         // possible: it kept running for minutes straight on a real device, continuously raising
         // media volume and buzzing), this is an extra chance to catch it before unbindCleanup's
         // own, more thorough safety net.
-        if (volumeKeyRepeat != null) {
-            main.removeCallbacks(volumeKeyRepeat);
-            volumeKeyRepeat = null;
-        }
+        releaseVolumeKey();
     }
 
     final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
@@ -546,6 +544,7 @@ public class ReaderService extends AccessibilityService {
             // said; only an actual new speech event (a touch, a notification, anything that
             // calls speak() with QUEUE_FLUSH) should ever interrupt it. "Screen off" just joins
             // the end of the queue instead of cutting in front of it.
+            undoVolumeKey();   // power was pressed during a volume press
             sounds.play(sounds.screenOff);
             speakQueued("Screen off");
         }
@@ -607,6 +606,8 @@ public class ReaderService extends AccessibilityService {
                     + " sinceSelf=" + (SystemClock.uptimeMillis() - selfVolumeChangeAt));
             if (SystemClock.uptimeMillis() - selfVolumeChangeAt < 500) return;
             int stream = i.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1);
+            if ((stream == AudioManager.STREAM_MUSIC || stream == AudioManager.STREAM_ACCESSIBILITY)
+                    && volumesCombined("Media")) matchVolumes(stream);
             String name = volumeStreamName(stream);
             if (name == null) return;
             AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
@@ -1502,43 +1503,152 @@ public class ReaderService extends AccessibilityService {
         // the ringer. While ringing they go to Android, so a press still silences the ringer.
         // Uses the normal public AudioManager API; no root needed.
         if (k != KeyEvent.KEYCODE_VOLUME_UP && k != KeyEvent.KEYCODE_VOLUME_DOWN) return false;
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        int mode = am.getMode();
-        if (mode == AudioManager.MODE_RINGTONE) return false;
+        final boolean up = k == KeyEvent.KEYCODE_VOLUME_UP;
+        int bit = up ? 1 : 2;
         if (e.getAction() == KeyEvent.ACTION_UP) {
-            if (volumeKeyRepeat != null) main.removeCallbacks(volumeKeyRepeat);
-            volumeKeyRepeat = null;
-            return true;
+            // before anything else: a call starting mid-hold must not leave the key "held"
+            if (k == heldKey) releaseVolumeKey();
+            boolean ours = (eatenKeys & bit) != 0;
+            eatenKeys &= ~bit;
+            return ours;
         }
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
+        int mode = ((AudioManager) getSystemService(Context.AUDIO_SERVICE)).getMode();
+        if (mode == AudioManager.MODE_RINGTONE) {
+            releaseVolumeKey();
+            return false;
+        }
+        eatenKeys |= bit;
+        if (heldKey != 0 && heldKey != k) {
+            // both buttons: that's Android's accessibility shortcut, not a volume change
+            undoVolumeKey();
+            return true;
+        }
+        releaseVolumeKey();
         final boolean inCall = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
         // fingers held on the screen pick another volume; that touch then does nothing else
         final int fingers = layer == null ? 0 : layer.fingersDown;
         if (fingers > 0) layer.usedForVolume();
         final String which = inCall && fingers == 0 ? "Call" : buttonsControl(fingers);
-        final boolean up = k == KeyEvent.KEYCODE_VOLUME_UP;
+        heldKey = k;
+        levelsBeforeKey = new VolumeLevels(streamOf(which));
         stepVolumeKey(which, up);
         // A normal held key auto-repeats via the system's own input dispatch; consuming the raw
-        // event here (to keep this silent, with no volume panel) bypasses that entirely, so
-        // holding the key would otherwise do exactly one step no matter how long it's held -
-        // confirmed live. Synthesize the same repeat-while-held feel ourselves instead.
-        if (volumeKeyRepeat == null) {
-            volumeKeyRepeat = new Runnable() {
-                public void run() {
-                    stepVolumeKey(which, up);
-                    main.postDelayed(this, volumeRepeatMs);
+        // event here (to keep this silent, with no volume panel) bypasses that entirely, so the
+        // repeat is made here. Android doesn't always deliver the release (power pressed too, the
+        // screen going off, the service being switched off), so a repeat never trusts that it
+        // will come: it ends by itself at either end of the range, and after a few seconds.
+        final long startedAt = SystemClock.uptimeMillis();
+        volumeKeyRepeat = new Runnable() {
+            public void run() {
+                if (!screenIsOn()) {
+                    undoVolumeKey();
+                    return;
                 }
-            };
-            main.postDelayed(volumeKeyRepeat, 250);
-        }
+                float before = volumeLevel(which);
+                stepVolumeKey(which, up);
+                if (volumeLevel(which) == before
+                        || SystemClock.uptimeMillis() - startedAt > VOLUME_HOLD_MAX_MS) {
+                    releaseVolumeKey();
+                    return;
+                }
+                main.postDelayed(this, volumeRepeatMs);
+            }
+        };
+        main.postDelayed(volumeKeyRepeat, VOLUME_HOLD_START_MS);
+        // with no release at all, stop counting the key as held
+        main.postDelayed(forgetVolumeKey, VOLUME_HOLD_MAX_MS);
         return true;
+    }
+
+    static final long VOLUME_HOLD_START_MS = 400, VOLUME_HOLD_MAX_MS = 6000;
+    int heldKey;      // the volume key now down, 0 for none
+    int eatenKeys;    // presses kept from Android, whose releases must be kept too: 1 up, 2 down
+    VolumeLevels levelsBeforeKey;
+
+    final Runnable forgetVolumeKey = new Runnable() {
+        public void run() {
+            releaseVolumeKey();
+        }
+    };
+
+    void releaseVolumeKey() {
+        if (volumeKeyRepeat != null) main.removeCallbacks(volumeKeyRepeat);
+        main.removeCallbacks(forgetVolumeKey);
+        volumeKeyRepeat = null;
+        heldKey = 0;
+        levelsBeforeKey = null;
+    }
+
+    /** The press turned out to be part of a button combination, so it never meant volume. */
+    void undoVolumeKey() {
+        VolumeLevels before = levelsBeforeKey;
+        releaseVolumeKey();
+        if (before != null) before.restore();
+    }
+
+    final class VolumeLevels {
+        final int[] streams;
+        final int[] levels;
+        final float gain = speechVolume;
+
+        VolumeLevels(int stream) {
+            // media and accessibility can move together, so both are kept whichever was pressed
+            streams = new int[]{stream, AudioManager.STREAM_MUSIC, streamOf("Accessibility")};
+            levels = new int[streams.length];
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            for (int i = 0; i < streams.length; i++) levels[i] = am.getStreamVolume(streams[i]);
+        }
+
+        void restore() {
+            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            selfVolumeChangeAt = SystemClock.uptimeMillis();
+            for (int i = 0; i < streams.length; i++) {
+                if (streams[i] == AudioManager.STREAM_ACCESSIBILITY && a11yTied) continue;
+                try {
+                    if (am.getStreamVolume(streams[i]) != levels[i]) am.setStreamVolume(streams[i], levels[i], 0);
+                } catch (SecurityException e) {
+                    Log.w(TAG, "restore volume", e);
+                }
+            }
+            if (speechVolume != gain) setSpeechGain(gain);
+        }
+    }
+
+    float volumeLevel(String which) {
+        if ("Accessibility".equals(which) && a11yTied) return speechVolume;
+        return ((AudioManager) getSystemService(Context.AUDIO_SERVICE)).getStreamVolume(streamOf(which));
+    }
+
+    // ---- media and accessibility volume moving together, if asked to ----
+
+    boolean volumesCombined(String which) {
+        return !a11yTied && ("Media".equals(which) || "Accessibility".equals(which)) && isOn(COMBINE);
+    }
+
+    static final String COMBINE = "Combine Media and Accessibility Volumes";
+
+    /** Gives the other of the two streams the same level as this one. */
+    void matchVolumes(int from) {
+        int to = from == AudioManager.STREAM_MUSIC ? AudioManager.STREAM_ACCESSIBILITY : AudioManager.STREAM_MUSIC;
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int max = am.getStreamMaxVolume(from);
+        if (max <= 0) return;
+        int level = Math.round(am.getStreamVolume(from) * (float) am.getStreamMaxVolume(to) / max);
+        if (to == AudioManager.STREAM_ACCESSIBILITY) level = Math.max(1, level);
+        try {
+            selfVolumeChangeAt = SystemClock.uptimeMillis();
+            am.setStreamVolume(to, level, 0);
+        } catch (SecurityException e) {
+            Log.w(TAG, "matchVolumes", e);
+        }
     }
 
     void stepVolumeKey(String which, boolean up) {
         int pct = stepVolume(which, !up);
         haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.3f);
         sounds.play(sounds.volumeChange);
-        speak(pct < 0 ? "Can't adjust " + which.toLowerCase() + " volume" : which + " volume " + pct + " percent");
+        speak(pct < 0 ? "Can't adjust " + which.toLowerCase() + " volume" : (volumesCombined(which) ? "Volume " : which + " volume ") + pct + " percent");
     }
 
     /** What the volume buttons can be set to control. */
@@ -1564,7 +1674,8 @@ public class ReaderService extends AccessibilityService {
 
     static int streamOf(String volume) {
         switch (volume) {
-            case "Accessibility": return AudioManager.STREAM_ACCESSIBILITY;
+            case "Accessibility":
+                return Build.VERSION.SDK_INT >= 26 ? AudioManager.STREAM_ACCESSIBILITY : AudioManager.STREAM_MUSIC;
             case "Ring": return AudioManager.STREAM_RING;
             case "Notification": return AudioManager.STREAM_NOTIFICATION;
             case "Alarm": return AudioManager.STREAM_ALARM;
@@ -1594,6 +1705,7 @@ public class ReaderService extends AccessibilityService {
             Log.w(TAG, "stepVolume " + which, e);
             return -1;
         }
+        if (volumesCombined(which)) matchVolumes(stream);
         return percentOf(am, stream);
     }
 
@@ -2662,6 +2774,7 @@ public class ReaderService extends AccessibilityService {
             case "Rotor Wraps Around": return new String[]{"rotorWraps", "on"};
             case "Speak Rotor Position": return new String[]{"rotorSaysPosition", ""};
             case "Speak Rotor Values": return new String[]{"rotorSaysValue", ""};
+            case COMBINE: return new String[]{"combineVolumes", ""};
             default: return null;
         }
     }
@@ -2842,22 +2955,22 @@ public class ReaderService extends AccessibilityService {
                 volumeRepeatMs = adjustTimingMs("volumeRepeatMs", volumeRepeatMs, 5, 5, 500, down);
                 return;
             case "Media Volume":
-                adjustVolume(AudioManager.STREAM_MUSIC, down);
+                adjustVolume("Media", down);
                 return;
             case "Ring Volume":
-                adjustVolume(AudioManager.STREAM_RING, down);
+                adjustVolume("Ring", down);
                 return;
             case "Notification Volume":
-                adjustVolume(AudioManager.STREAM_NOTIFICATION, down);
+                adjustVolume("Notification", down);
                 return;
             case "Alarm Volume":
-                adjustVolume(AudioManager.STREAM_ALARM, down);
+                adjustVolume("Alarm", down);
                 return;
             case "Call Volume":
-                adjustVolume(AudioManager.STREAM_VOICE_CALL, down);
+                adjustVolume("Call", down);
                 return;
             case "Accessibility Volume":
-                adjustSpeechVolume(down);
+                adjustVolume("Accessibility", down);
                 return;
             case "TTS Engine":
                 cycleTtsEngine(down);
@@ -2919,6 +3032,10 @@ public class ReaderService extends AccessibilityService {
                     RotorConfig.setOn(prefs, name.substring(ROTOR_HAS.length()), !isOn(name));
                 } else if (plainSwitch(name) != null) {
                     prefs.edit().putBoolean(plainSwitch(name)[0], !isOn(name)).apply();
+                    // media joins accessibility, never the reverse: media may be at nothing
+                    if (volumesCombined("Media") && COMBINE.equals(name)) {
+                        matchVolumes(AudioManager.STREAM_ACCESSIBILITY);
+                    }
                 }
         }
         return isOn(name);
@@ -2995,15 +3112,9 @@ public class ReaderService extends AccessibilityService {
     /** For phones where accessibility volume is tied to media: scales speech and sounds within the
      *  media level instead, by the size of one real volume step, and never down to silence. */
     void stepSpeechGain(AudioManager am, boolean down) {
-        int steps = am.getStreamMaxVolume(AudioManager.STREAM_ACCESSIBILITY);
+        int steps = am.getStreamMaxVolume(streamOf("Accessibility"));
         float step = steps > 0 ? 1f / steps : 0.1f;
         setSpeechGain(Math.max(step, Math.min(1f, speechVolume + (down ? -step : step))));
-    }
-
-    void adjustSpeechVolume(boolean down) {
-        int pct = stepVolume("Accessibility", down);
-        sounds.play(sounds.volumeChange);
-        speak(pct < 0 ? "Can't adjust that volume" : pct + " percent");
     }
 
     /** Shared adjust/persist/speak for the rotor's gesture-timing settings. */
@@ -3016,21 +3127,10 @@ public class ReaderService extends AccessibilityService {
 
     /** Rotor-driven volume control, independent of the hardware volume keys. No root needed:
      * this uses the normal public AudioManager API, unlike the silent volume-key handling below. */
-    void adjustVolume(int stream, boolean down) {
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        try {
-            am.adjustStreamVolume(stream, down ? AudioManager.ADJUST_LOWER : AudioManager.ADJUST_RAISE, 0);
-            selfVolumeChangeAt = SystemClock.uptimeMillis();
-        } catch (SecurityException e) {
-            Log.w(TAG, "adjustVolume", e);
-            speak("Can't adjust that volume");
-            return;
-        }
-        int cur = am.getStreamVolume(stream);
-        int max = am.getStreamMaxVolume(stream);
-        int pct = max > 0 ? Math.round(cur * 100f / max) : 0;
+    void adjustVolume(String which, boolean down) {
+        int pct = stepVolume(which, down);
         sounds.play(sounds.volumeChange);
-        speak(pct + " percent");
+        speak(pct < 0 ? "Can't adjust that volume" : pct + " percent");
     }
 
     /** Switches Reader's own speech engine, independent of whatever Android's system default
@@ -3772,6 +3872,10 @@ public class ReaderService extends AccessibilityService {
         }
         switch (t) {
             case AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED: {
+                // a system screen (the power menu, a screenshot) opening during a volume press
+                // means the button was half of a combination, and its release may never arrive
+                if (heldKey != 0 && pkg != null && ("com.android.systemui".contentEquals(pkg)
+                        || "android".contentEquals(pkg))) undoVolumeKey();
                 CharSequence cls = ev.getClassName();
                 String title = joined(ev.getText());
                 // Google's Material Snackbar (com.google.android.material.snackbar.Snackbar$
