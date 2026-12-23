@@ -1,3 +1,6 @@
+1.12.2
+- Kovox no longer says Landscape or Portrait while auto-rotate is off. With it on, it only speaks when the screen really turns.
+
 1.12.1
 - Text fields are recognized in more apps, including ones that don't fully describe their fields to screen readers.
 - Kovox now follows whichever text field the keyboard is typing into, so moving the cursor works there too.

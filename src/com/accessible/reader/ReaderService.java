@@ -413,17 +413,33 @@ public class ReaderService extends AccessibilityService {
         main.postDelayed(setUpA11yVolume, 1500);
         main.postDelayed(setUpA11yVolume, 10_000);
         instance = this;
-        lastOrientation = getResources().getConfiguration().orientation;
+        lastOrientation = screenOrientation();
         markDirty();
     }
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (newConfig.orientation != lastOrientation && newConfig.orientation != Configuration.ORIENTATION_UNDEFINED) {
-            lastOrientation = newConfig.orientation;
-            speak(newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE ? "Landscape" : "Portrait");
-        }
+        int now = screenOrientation();
+        if (now == lastOrientation) return;
+        lastOrientation = now;
+        // with auto-rotate off, an announcement sounds as if it had been switched back on
+        if (autoRotateOn()) speak(now == Configuration.ORIENTATION_LANDSCAPE ? "Landscape" : "Portrait");
+    }
+
+    /** From the screen's real size: a service's own Configuration can change without it turning. */
+    int screenOrientation() {
+        Display d = ((DisplayManager) getSystemService(DISPLAY_SERVICE)).getDisplay(activeDisplayId);
+        if (d == null) return lastOrientation;
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        d.getRealMetrics(m);
+        return m.widthPixels > m.heightPixels
+                ? Configuration.ORIENTATION_LANDSCAPE : Configuration.ORIENTATION_PORTRAIT;
+    }
+
+    boolean autoRotateOn() {
+        return android.provider.Settings.System.getInt(getContentResolver(),
+                android.provider.Settings.System.ACCELEROMETER_ROTATION, 0) == 1;
     }
 
     boolean unbindCleanupDone = false;
