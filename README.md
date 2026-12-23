@@ -23,7 +23,7 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 - Two-finger scrub: back
 - Three-finger swipe: scroll
 - Three-finger double tap: speech on or off
-- Three-finger triple tap: Eclipse, which blacks out the screen while Kovox keeps working
+- Three-finger triple tap: screen curtain, which blacks out the screen while Kovox keeps working
 - Four-finger tap: first or last item
 - Slide up from the bottom edge: Home at the second tone, app switcher at the third
 - Slide down from the top edge: notifications at the second tone, quick settings at the third

@@ -30,7 +30,7 @@ import java.net.URL;
  * short-lived thread so a slow connection can never hold up speech or navigation.
  */
 final class Updater {
-    static final String LATEST = "https://api.github.com/repos/ce2004/kovox/releases/latest";
+    static final String RELEASES = "https://api.github.com/repos/ce2004/kovox/releases?per_page=100";
     static final String APK_NAME = "Kovox.apk";
     static final String ACTION_STATUS = "com.accessible.reader.INSTALL_STATUS";
     static final long FIRST_CHECK_MS = 60_000;
@@ -40,6 +40,7 @@ final class Updater {
     static final class Release {
         String version, notes, url;
         long size;
+        int behind;   // how many releases are newer than the installed copy, this one included
     }
 
     final ReaderService s;
@@ -164,7 +165,7 @@ final class Updater {
                 Release found = null;
                 boolean ok = false;
                 try {
-                    found = fetchLatest();
+                    found = fetchNewest(versionNumber(installedVersion()));
                     ok = true;
                 } catch (Exception e) {
                     Log.w(ReaderService.TAG, "update check", e);
@@ -194,7 +195,8 @@ final class Updater {
         }
         available = r;
         if (asked) {
-            s.speak("Version " + r.version + " is available. Double tap again to install");
+            s.speak((r.behind > 1 ? "You are " + r.behind + " versions out of date. " : "")
+                    + "Version " + r.version + " is available. Double tap again to install");
         } else {
             s.speakQueued("Kovox " + r.version + " is available. Turn the rotor to Settings to install it");
         }
@@ -208,36 +210,49 @@ final class Updater {
         return c;
     }
 
-    /** Null when nothing has been released, or the release has no usable APK yet. */
-    static Release fetchLatest() throws Exception {
-        HttpURLConnection c = open(LATEST);
+    /** The highest release above the installed version, or null when there isn't one. */
+    static Release fetchNewest(int installed) throws Exception {
+        HttpURLConnection c = open(RELEASES);
         try {
             c.setRequestProperty("Accept", "application/vnd.github+json");
             int code = c.getResponseCode();
-            if (code == 404) return null;
             if (code != 200) throw new IOException("HTTP " + code);
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) {
                 byte[] buf = new byte[8192];
                 for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
             }
-            JSONObject o = new JSONObject(b.toString("UTF-8"));
-            String tag = o.getString("tag_name");
-            Release r = new Release();
-            r.version = tag.startsWith("v") ? tag.substring(1) : tag;
-            r.notes = o.isNull("body") ? "" : o.getString("body").trim();
-            JSONArray assets = o.getJSONArray("assets");
-            for (int i = 0; i < assets.length(); i++) {
-                JSONObject a = assets.getJSONObject(i);
-                if (!APK_NAME.equals(a.getString("name"))) continue;
-                r.url = a.getString("browser_download_url");
-                r.size = a.getLong("size");
-                return r;
-            }
-            return null;
+            return newest(new JSONArray(b.toString("UTF-8")), installed);
         } finally {
             c.disconnect();
         }
+    }
+
+    /** Skips test releases, and any whose APK isn't there (yet). */
+    static Release newest(JSONArray releases, int installed) throws Exception {
+        Release best = null;
+        int behind = 0;
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject o = releases.getJSONObject(i);
+            if (o.optBoolean("draft") || o.optBoolean("prerelease")) continue;
+            String tag = o.getString("tag_name");
+            Release r = new Release();
+            r.version = tag.startsWith("v") ? tag.substring(1) : tag;
+            if (versionNumber(r.version) <= installed) continue;
+            r.notes = o.isNull("body") ? "" : o.getString("body").trim();
+            JSONArray assets = o.getJSONArray("assets");
+            for (int k = 0; k < assets.length(); k++) {
+                JSONObject a = assets.getJSONObject(k);
+                if (!APK_NAME.equals(a.getString("name"))) continue;
+                r.url = a.getString("browser_download_url");
+                r.size = a.getLong("size");
+            }
+            if (r.url == null) continue;
+            behind++;
+            if (best == null || versionNumber(r.version) > versionNumber(best.version)) best = r;
+        }
+        if (best != null) best.behind = behind;
+        return best;
     }
 
     void install(final Release r) {

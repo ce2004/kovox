@@ -1,3 +1,7 @@
+1.4.0
+- Eclipse is called Screen Curtain again.
+- When you check for updates and you are more than one version behind, Kovox says how many.
+
 1.3.0
 - The Back button in settings now stays at the top of the screen, however far you scroll.
 - The timing settings moved to their own Advanced settings page.

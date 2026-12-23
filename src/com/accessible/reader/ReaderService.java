@@ -76,7 +76,7 @@ import java.util.Set;
  *   three-finger swipe      scroll a page (up / down / left / right)
  *   three-finger tap        speak position information
  *   three-finger double tap speech on or off
- *   three-finger triple tap Eclipse (the screen curtain) on or off
+ *   three-finger triple tap screen curtain on or off
  *   four-finger tap         first item (top half) / last item (bottom half)
  *   slide up from bottom    touching the edge plays tone 1; lift at tone 2: Home; tone 3: app switcher
  *   slide down from top     touching the edge plays tone 1; lift at tone 2: notifications; tone 3: quick settings
@@ -2658,7 +2658,7 @@ public class ReaderService extends AccessibilityService {
             case "Audio Ducking": return duckAudio;
             case "Auto Scroll Position": return autoScrollPosition;
             case "Touch Typing": return touchTyping;
-            case "Eclipse": return curtain;
+            case "Screen Curtain": return curtain;
             default: return false;
         }
     }
@@ -2666,7 +2666,7 @@ public class ReaderService extends AccessibilityService {
     /** Flips an on/off setting without speaking, and returns the new state. */
     boolean toggle(String name) {
         switch (name) {
-            case "Eclipse":
+            case "Screen Curtain":
                 setCurtain(!curtain);
                 break;
             case "Audio Ducking":
@@ -3247,7 +3247,7 @@ public class ReaderService extends AccessibilityService {
         }
     }
 
-    /** Eclipse, the screen curtain: blacks the screen out while everything keeps working. */
+    /** The screen curtain: blacks the screen out while everything keeps working. */
     void setCurtain(boolean on) {
         curtain = on;
         if (layer != null) layer.setBackgroundColor(on ? 0xFF000000 : 0x00000000);
@@ -3255,7 +3255,7 @@ public class ReaderService extends AccessibilityService {
 
     void toggleCurtain() {
         setCurtain(!curtain);
-        speak(curtain ? "Eclipse on" : "Eclipse off");
+        speak(curtain ? "Screen curtain on" : "Screen curtain off");
         if (SettingsActivity.showing != null) SettingsActivity.showing.refresh();
     }
 

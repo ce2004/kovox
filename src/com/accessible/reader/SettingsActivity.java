@@ -88,7 +88,7 @@ public class SettingsActivity extends Activity {
                 if (s != null) s.updater.menuPressed();
             }
         });
-        toggle("Eclipse",
+        toggle("Screen Curtain",
                 "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
         heading("Speech");
         row("Speaking Rate",
