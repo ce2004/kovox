@@ -162,14 +162,11 @@ public class ReaderService extends AccessibilityService {
     float rate = 1.6f;
     float pitch = 1.0f;
     // A per-utterance gain (TextToSpeech.Engine.KEY_PARAM_VOLUME), not a system stream volume.
-    // Some devices' audio service aliases STREAM_ACCESSIBILITY straight to STREAM_MUSIC (confirmed
-    // live via adb shell dumpsys audio on two devices), silently rewriting any adjustStreamVolume
-    // call Reader - or any other app - makes against that stream, so the rotor's own Accessibility
-    // Volume option can't rely on the system volume at all on such a device. Real TalkBack still
-    // achieves independent speech volume there, which only makes sense if it does the same thing:
-    // scale its own speech output directly instead of trying to move a stream index that's really
-    // just media volume by another name.
+    // Only used where Android ties accessibility volume to media. It does that for any service
+    // that doesn't set flagEnableAccessibilityVolume, which is why media used to drag speech
+    // along with it. With the flag, STREAM_ACCESSIBILITY is a volume of its own and this stays 1.
     float speechVolume = 1.0f;
+    boolean a11yTied = true;   // until probeA11yVolume() finds otherwise
     boolean duckAudio = true;  // rotor-toggleable; whether speech requests transient audio
             // focus (ducking other apps' audio) at all
     boolean autoScrollPosition;  // rotor-toggleable, off by default - confirmed via decompile
@@ -412,6 +409,9 @@ public class ReaderService extends AccessibilityService {
             registerReceiver(packageChangeReceiver, packageFilter);
         }
         updater.start();
+        // the separate volume only becomes active a moment after the service connects
+        main.postDelayed(setUpA11yVolume, 1500);
+        main.postDelayed(setUpA11yVolume, 10_000);
         instance = this;
         lastOrientation = getResources().getConfiguration().orientation;
         markDirty();
@@ -1512,10 +1512,12 @@ public class ReaderService extends AccessibilityService {
         }
         if (e.getAction() != KeyEvent.ACTION_DOWN) return true;
         final boolean inCall = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION;
-        final int stream = inCall ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC;
+        // fingers held on the screen pick another volume; that touch then does nothing else
+        final int fingers = layer == null ? 0 : layer.fingersDown;
+        if (fingers > 0) layer.usedForVolume();
+        final String which = inCall && fingers == 0 ? "Call" : buttonsControl(fingers);
         final boolean up = k == KeyEvent.KEYCODE_VOLUME_UP;
-        final AudioManager fam = am;
-        stepVolumeKey(fam, stream, up, inCall);
+        stepVolumeKey(which, up);
         // A normal held key auto-repeats via the system's own input dispatch; consuming the raw
         // event here (to keep this silent, with no volume panel) bypasses that entirely, so
         // holding the key would otherwise do exactly one step no matter how long it's held -
@@ -1523,7 +1525,7 @@ public class ReaderService extends AccessibilityService {
         if (volumeKeyRepeat == null) {
             volumeKeyRepeat = new Runnable() {
                 public void run() {
-                    stepVolumeKey(fam, stream, up, inCall);
+                    stepVolumeKey(which, up);
                     main.postDelayed(this, volumeRepeatMs);
                 }
             };
@@ -1532,16 +1534,133 @@ public class ReaderService extends AccessibilityService {
         return true;
     }
 
-    void stepVolumeKey(AudioManager am, int stream, boolean up, boolean inCall) {
-        am.adjustStreamVolume(stream, up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
-        selfVolumeChangeAt = SystemClock.uptimeMillis();
+    void stepVolumeKey(String which, boolean up) {
+        int pct = stepVolume(which, !up);
         haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.3f);
         sounds.play(sounds.volumeChange);
-        int cur = am.getStreamVolume(stream);
-        int max = am.getStreamMaxVolume(stream);
-        int pct = max > 0 ? Math.round(cur * 100f / max) : 0;
-        speak((inCall ? "Call volume " : "Media volume ") + pct + " percent");
+        speak(pct < 0 ? "Can't adjust " + which.toLowerCase() + " volume" : which + " volume " + pct + " percent");
     }
+
+    /** What the volume buttons can be set to control. */
+    static final List<String> VOLUMES =
+            Arrays.asList("Media", "Accessibility", "Ring", "Notification", "Alarm");
+    /** The settings for the buttons alone, with one finger held, and with two or more. */
+    static final String[] BUTTON_SETTINGS = {
+            "Volume Buttons", "Volume Buttons, One Finger Held", "Volume Buttons, Two Fingers Held"};
+    static final String[] BUTTON_DEFAULTS = {"Media", "Accessibility", "Ring"};
+
+    String buttonsControl(int fingers) {
+        int i = Math.min(fingers, 2);
+        String v = prefs.getString("volumeButtons" + i, BUTTON_DEFAULTS[i]);
+        return VOLUMES.contains(v) ? v : BUTTON_DEFAULTS[i];
+    }
+
+    void stepButtonsControl(int i, boolean down) {
+        int n = VOLUMES.size();
+        String v = VOLUMES.get((VOLUMES.indexOf(buttonsControl(i)) + (down ? 1 : -1) + n) % n);
+        prefs.edit().putString("volumeButtons" + i, v).apply();
+        speak(v);
+    }
+
+    static int streamOf(String volume) {
+        switch (volume) {
+            case "Accessibility": return AudioManager.STREAM_ACCESSIBILITY;
+            case "Ring": return AudioManager.STREAM_RING;
+            case "Notification": return AudioManager.STREAM_NOTIFICATION;
+            case "Alarm": return AudioManager.STREAM_ALARM;
+            case "Call": return AudioManager.STREAM_VOICE_CALL;
+            default: return AudioManager.STREAM_MUSIC;
+        }
+    }
+
+    /** One step, without speaking. The new percentage, or -1 if Android won't allow it. */
+    int stepVolume(String which, boolean down) {
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        selfVolumeChangeAt = SystemClock.uptimeMillis();
+        if ("Accessibility".equals(which)) {
+            if (a11yTied) probeA11yVolume();
+            if (a11yTied) {
+                stepSpeechGain(am, down);
+                return a11yPercent();
+            }
+        }
+        int stream = streamOf(which);
+        try {
+            // speech never goes all the way to nothing: there'd be no way to hear how to undo it
+            if (!(stream == AudioManager.STREAM_ACCESSIBILITY && down && am.getStreamVolume(stream) <= 1)) {
+                am.adjustStreamVolume(stream, down ? AudioManager.ADJUST_LOWER : AudioManager.ADJUST_RAISE, 0);
+            }
+        } catch (SecurityException e) {
+            Log.w(TAG, "stepVolume " + which, e);
+            return -1;
+        }
+        return percentOf(am, stream);
+    }
+
+    static int percentOf(AudioManager am, int stream) {
+        int max = am.getStreamMaxVolume(stream);
+        return max > 0 ? Math.round(am.getStreamVolume(stream) * 100f / max) : 0;
+    }
+
+    int a11yPercent() {
+        return a11yTied ? Math.round(speechVolume * 100f)
+                : percentOf((AudioManager) getSystemService(Context.AUDIO_SERVICE), AudioManager.STREAM_ACCESSIBILITY);
+    }
+
+    void setSpeechGain(float gain) {
+        speechVolume = gain;
+        sounds.volume = gain;
+        prefs.edit().putFloat("speechVolume", gain).apply();
+    }
+
+    long a11yProbedAt;
+
+    /** Finds out whether accessibility volume moves by itself, by moving it one step and back.
+     *  Asking Android isn't possible, and a phone maker can tie the two whatever the flag says. */
+    void probeA11yVolume() {
+        long now = SystemClock.uptimeMillis();
+        if (Build.VERSION.SDK_INT < 26 || (a11yProbedAt != 0 && now - a11yProbedAt < 5000)) return;
+        a11yProbedAt = now;
+        selfVolumeChangeAt = now;   // so the change isn't announced
+        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        int speech = AudioManager.STREAM_ACCESSIBILITY, media = AudioManager.STREAM_MUSIC;
+        try {
+            int s0 = am.getStreamVolume(speech), m0 = am.getStreamVolume(media);
+            am.setStreamVolume(speech, s0 > 1 ? s0 - 1 : s0 + 1, 0);
+            a11yTied = am.getStreamVolume(speech) == s0 || am.getStreamVolume(media) != m0;
+            am.setStreamVolume(speech, s0, 0);
+            if (am.getStreamVolume(media) != m0) am.setStreamVolume(media, m0, 0);
+        } catch (SecurityException e) {
+            Log.w(TAG, "probeA11yVolume", e);
+            a11yTied = true;
+        }
+        Log.i(TAG, "accessibility volume tied to media: " + a11yTied);
+    }
+
+    final Runnable setUpA11yVolume = new Runnable() {
+        public void run() {
+            if (a11yTied) probeA11yVolume();
+            if (a11yTied) return;
+            if (!prefs.getBoolean("a11yVolumeSet", false)) {
+                // first time on its own: start as loud as speech was, but never too quiet to hear
+                AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                int max = am.getStreamMaxVolume(AudioManager.STREAM_ACCESSIBILITY);
+                int mediaMax = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                float was = mediaMax > 0
+                        ? speechVolume * am.getStreamVolume(AudioManager.STREAM_MUSIC) / mediaMax : 0.5f;
+                try {
+                    selfVolumeChangeAt = SystemClock.uptimeMillis();
+                    am.setStreamVolume(AudioManager.STREAM_ACCESSIBILITY,
+                            Math.round(max * Math.max(0.35f, was)), 0);
+                } catch (SecurityException e) {
+                    Log.w(TAG, "setUpA11yVolume", e);
+                    return;
+                }
+                prefs.edit().putBoolean("a11yVolumeSet", true).apply();
+            }
+            if (speechVolume != 1f) setSpeechGain(1f);
+        }
+    };
 
     void vibrateTick() {
         try {
@@ -1669,6 +1788,17 @@ public class ReaderService extends AccessibilityService {
         int maxPointers;
         boolean exploring;
         boolean consumed;
+        int fingersDown;
+
+        /** The volume buttons were pressed during this touch: lifting must not tap, type or swipe. */
+        void usedForVolume() {
+            if (dragging) return;   // a drag has to be finished properly
+            consumed = true;
+            splitDown = false;
+            secondTapDown = false;
+            removeCallbacks(longPress);
+        }
+
         boolean freshTouch;       // true until this touch-down's first explore(), so a new tap
                                    // re-announces the current item instead of staying quiet
         boolean longPressed;      // the long-press threshold fired; now watching for a drag or a plain lift
@@ -1720,6 +1850,8 @@ public class ReaderService extends AccessibilityService {
         public boolean onTouchEvent(MotionEvent e) {
             int a = e.getActionMasked();
             long now = e.getEventTime();
+            fingersDown = a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL ? 0
+                    : e.getPointerCount() - (a == MotionEvent.ACTION_POINTER_UP ? 1 : 0);
             switch (a) {
                 case MotionEvent.ACTION_DOWN: {
                     if (readingAll) stopSpeech();
@@ -1768,6 +1900,7 @@ public class ReaderService extends AccessibilityService {
                     return true;
                 }
                 case MotionEvent.ACTION_POINTER_DOWN: {
+                    if (consumed) return true;
                     if (exploring && maxPointers == 1 && !splitDown && now - downAt >= splitTapArmMs) {
                         Log.i(TAG, "diag split-tap armed, held=" + (now - downAt) + "ms");
                         splitDown = true;
@@ -2642,6 +2775,11 @@ public class ReaderService extends AccessibilityService {
             case "Check for Updates Every":
                 updater.stepInterval(down);
                 return;
+            case "Volume Buttons":
+            case "Volume Buttons, One Finger Held":
+            case "Volume Buttons, Two Fingers Held":
+                stepButtonsControl(Arrays.asList(BUTTON_SETTINGS).indexOf(name), down);
+                return;
             case "Pitch":
                 // counted in whole tenths, so repeated steps don't drift
                 pitch = Math.max(5, Math.min(20, Math.round(pitch * 10) + (down ? -1 : 1))) / 10f;
@@ -2804,7 +2942,10 @@ public class ReaderService extends AccessibilityService {
                 return "Device default";
             case "Check for Updates Every": return updater.intervalText();
             case "TTS Voice": return ttsVoiceName == null ? "automatic" : ttsVoiceName;
-            case "Accessibility Volume": return Math.round(speechVolume * 100f) + " percent";
+            case "Accessibility Volume": return a11yPercent() + " percent";
+            case "Volume Buttons": return buttonsControl(0);
+            case "Volume Buttons, One Finger Held": return buttonsControl(1);
+            case "Volume Buttons, Two Fingers Held": return buttonsControl(2);
             case "Media Volume": return streamPercent(AudioManager.STREAM_MUSIC);
             case "Ring Volume": return streamPercent(AudioManager.STREAM_RING);
             case "Notification Volume": return streamPercent(AudioManager.STREAM_NOTIFICATION);
@@ -2851,24 +2992,18 @@ public class ReaderService extends AccessibilityService {
         }
     }
 
-    /** Scales Reader's own speech output directly (TextToSpeech's per-utterance KEY_PARAM_VOLUME),
-     *  not a system stream - confirmed live that adjusting AudioManager's STREAM_ACCESSIBILITY
-     *  does nothing independent on a device that aliases it to STREAM_MUSIC (true on at least two
-     *  real devices), and this is how TalkBack keeps its own speech volume genuinely separate from
-     *  media volume on the same hardware. Since speechVolume is Reader's own field, not a real
-     *  stream, nothing hands it a step size - it used a flat 10% per swipe, which didn't match how
-     *  any real Android stream actually feels. Reads STREAM_ACCESSIBILITY's own real step count
-     *  (confirmed via dumpsys audio: 15 on at least one real device) purely for that granularity,
-     *  matching every other volume on the rotor, which already move by exactly one native step. */
-    void adjustSpeechVolume(boolean down) {
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    /** For phones where accessibility volume is tied to media: scales speech and sounds within the
+     *  media level instead, by the size of one real volume step, and never down to silence. */
+    void stepSpeechGain(AudioManager am, boolean down) {
         int steps = am.getStreamMaxVolume(AudioManager.STREAM_ACCESSIBILITY);
         float step = steps > 0 ? 1f / steps : 0.1f;
-        speechVolume = Math.max(0f, Math.min(1f, speechVolume + (down ? -step : step)));
-        sounds.volume = speechVolume;
-        prefs.edit().putFloat("speechVolume", speechVolume).apply();
+        setSpeechGain(Math.max(step, Math.min(1f, speechVolume + (down ? -step : step))));
+    }
+
+    void adjustSpeechVolume(boolean down) {
+        int pct = stepVolume("Accessibility", down);
         sounds.play(sounds.volumeChange);
-        speak(Math.round(speechVolume * 100f) + " percent");
+        speak(pct < 0 ? "Can't adjust that volume" : pct + " percent");
     }
 
     /** Shared adjust/persist/speak for the rotor's gesture-timing settings. */

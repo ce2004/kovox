@@ -1,3 +1,8 @@
+1.11.0
+- Accessibility volume is now completely separate from media volume. Kovox can stay loud with media all the way down.
+- Hold one finger on the screen and press the volume buttons to change accessibility volume. Hold two fingers to change the ringer.
+- New Audio heading in settings, where you choose what the volume buttons change on their own, with one finger held, and with two.
+
 1.10.0
 - New Pitch setting, on the rotor and in the settings menu.
 - The rotor is much shorter. The only settings on it are Speaking Rate, Pitch, TTS Engine, TTS Voice and Audio Ducking.

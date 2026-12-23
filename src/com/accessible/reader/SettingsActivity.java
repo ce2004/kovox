@@ -281,9 +281,15 @@ public class SettingsActivity extends Activity {
                 "Says which rows are showing after you scroll a list");
         toggle("Touch Typing",
                 "On the keyboard, lifting your finger types the key, with no double tap");
-        heading("Volume");
+        heading("Audio");
+        row("Volume Buttons",
+                "What the buttons on your phone change. During a call they change call volume");
+        row("Volume Buttons, One Finger Held",
+                "What they change while you hold one finger on the screen");
+        row("Volume Buttons, Two Fingers Held",
+                "What they change while you hold two fingers on the screen");
         row("Accessibility Volume",
-                "How loud Kovox and its sounds are, compared with everything else");
+                "How loud Kovox and its sounds are, separate from media");
         row("Media Volume",
                 "Music, videos and games");
         row("Ring Volume",

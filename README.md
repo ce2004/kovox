@@ -35,6 +35,10 @@ Turn the rotor to Settings, its last choice, and stay there for a second. From t
 
 The rotor starts with Characters, Words, Headings, Links, Speaking Rate, Pitch, TTS Engine, TTS Voice and Audio Ducking. Under Rotor, Configure rotor chooses what is on the rotor and in what order. The same heading has the rotor's sounds, vibration, how far to turn, and what it says.
 
+## Volume
+
+Kovox has its own volume, separate from media, on Android 8 or later. The volume buttons change media. Hold one finger on the screen to change Kovox's volume instead, or two fingers for the ringer. All three can be changed under Audio in the settings menu.
+
 ## Updates
 
 Kovox checks this page for a new release every minute while the phone is awake, and sends a notification when there is one. You can change how often it checks, or turn the notification off, in the settings menu. Open the settings menu, then:
