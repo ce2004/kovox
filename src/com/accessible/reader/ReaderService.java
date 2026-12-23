@@ -340,6 +340,8 @@ public class ReaderService extends AccessibilityService {
         splitTapMs = prefs.getLong("splitTapMs", splitTapMs);
         volumeRepeatMs = prefs.getLong("volumeRepeatMs", volumeRepeatMs);
         rotor = prefs.getString("rotor", "Characters");
+        // "Updates" was a rotor choice before 1.2.0; "Settings" is only ever passed through
+        if ("Updates".equals(rotor) || "Settings".equals(rotor)) rotor = "Characters";
         touchTyping = prefs.getBoolean("touchTyping", false);
         ttsEngine = prefs.getString("ttsEngine", "");
         if (ttsEngine.isEmpty()) ttsEngine = null;
@@ -2471,7 +2473,6 @@ public class ReaderService extends AccessibilityService {
         o.add("Split Tap Window");
         o.add("Long Press Delay");
         o.add("Volume Key Repeat");
-        o.add("Updates");
         Item c = current;
         if (c != null && !customActions(c.node).isEmpty()) o.add("Actions");
         if (keyboardShown) o.add("Typing Mode");
@@ -2621,9 +2622,6 @@ public class ReaderService extends AccessibilityService {
                 // How fast a held volume key keeps stepping - a lower value zips through the
                 // range faster but makes it easier to overshoot the level you wanted.
                 volumeRepeatMs = adjustTimingMs("volumeRepeatMs", volumeRepeatMs, 5, 5, 500, down);
-                return;
-            case "Updates":
-                updater.flick(down);
                 return;
             case "Media Volume":
                 adjustVolume(AudioManager.STREAM_MUSIC, down);
@@ -3957,6 +3955,9 @@ public class ReaderService extends AccessibilityService {
         else if (hasAction(n, AccessibilityNodeInfo.ACTION_COLLAPSE)) append(b, "expanded");
         if (!n.isEnabled()) append(b, "dimmed");
         if (isHeadingOf(n)) append(b, "heading");
+        // the settings menu's own explanations, last so they are easy to flick past
+        String about = n.getExtras().getString(SettingsActivity.KEY_ABOUT);
+        if (about != null) append(b, about);
         return b.toString().trim();
     }
 

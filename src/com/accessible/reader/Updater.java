@@ -23,7 +23,7 @@ import java.net.URL;
  * Finds new versions in the project's GitHub releases and installs them when asked.
  *
  * A release must be tagged vMAJOR.MINOR.PATCH and carry a file named Kovox.apk. Nothing is ever
- * installed without the user flicking down on the rotor's "Updates" setting. Android itself
+ * installed without the user pressing the update button in the settings menu. Android itself
  * refuses an update that isn't signed with the same key as the installed copy.
  *
  * Fields are touched on the main thread only (except closed); network work runs on its own
@@ -44,7 +44,6 @@ final class Updater {
 
     final ReaderService s;
     boolean busy;
-    boolean fromMenu;   // the last request came from the settings menu, not the rotor
     volatile boolean closed;
     Release available;
 
@@ -111,33 +110,15 @@ final class Updater {
         }
     }
 
-    /** The rotor's "Updates" setting: down checks, then installs; up reads what's new. */
-    void flick(boolean down) {
-        fromMenu = false;
-        act(down);
-    }
-
     /** The settings menu's button: checks, then installs. */
     void menuPressed() {
-        fromMenu = true;
-        act(true);
-    }
-
-    private void act(boolean down) {
         if (busy) {
             s.speak("Still working on the update");
         } else if (available == null) {
-            if (down) {
-                s.speak("Checking for updates");
-                check(true);
-            } else {
-                s.speak("Version " + installedVersion() + ". Flick down to check for updates");
-            }
-        } else if (down) {
-            install(available);
+            s.speak("Checking for updates");
+            check(true);
         } else {
-            s.speak("Version " + available.version + ". "
-                    + (available.notes.isEmpty() ? "No notes" : available.notes));
+            install(available);
         }
     }
 
@@ -213,10 +194,9 @@ final class Updater {
         }
         available = r;
         if (asked) {
-            s.speak("Version " + r.version + " is available. "
-                    + (fromMenu ? "Double tap again to install" : "Flick up for what's new, down to install"));
+            s.speak("Version " + r.version + " is available. Double tap again to install");
         } else {
-            s.speakQueued("Kovox " + r.version + " is available. Choose Updates on the rotor to install it");
+            s.speakQueued("Kovox " + r.version + " is available. Turn the rotor to Settings to install it");
         }
     }
 

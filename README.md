@@ -30,14 +30,14 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 
 ## Settings
 
-Turn the rotor to Settings, one turn left of Characters, and stay there for a second. A menu opens with a Back button, what's new, updates, and every setting. Flick up or down on a setting to change it, or double tap a switch. Back closes the menu.
+Turn the rotor to Settings, one turn left of Characters, and stay there for a second. A menu opens with a Back button, what's new, updates, and every setting with a short description. Flick up or down on a setting to change it, or double tap a switch. Back closes the menu.
 
 ## Updates
 
-Kovox checks this page for a new release about once a day and tells you when there is one. Turn the rotor to Updates, then:
+Kovox checks this page for a new release about once a day and tells you when there is one. Open the settings menu, then:
 
-- Flick down to check for an update, and flick down again to install it
-- Flick up to hear what's new
+- Double tap Check for updates, and double tap it again to install what it finds
+- Open What's new to hear the changes
 
 Nothing installs until you ask. Speech stops for a moment while Android swaps the app, then Kovox says its new version number. Your settings are kept.
 

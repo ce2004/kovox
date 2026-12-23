@@ -26,6 +26,7 @@ import java.util.List;
  */
 public class SettingsActivity extends Activity {
     static final String EXTRA_CHANGELOG = "changelog";
+    static final String KEY_ABOUT = "com.accessible.reader.ABOUT";   // read by describe()
     static int visible;   // copies on screen; ReaderService ignores its own app's events otherwise
 
     LinearLayout list;
@@ -80,28 +81,48 @@ public class SettingsActivity extends Activity {
             }
         });
         heading("Speech");
-        row("Speaking Rate");
-        row("TTS Engine");
-        row("TTS Voice");
-        toggle("Audio Ducking");
-        toggle("Auto Scroll Position");
-        toggle("Touch Typing");
+        row("Speaking Rate",
+                "How fast Kovox talks");
+        row("TTS Engine",
+                "The speech app that Kovox talks through");
+        row("TTS Voice",
+                "The voice used by the current speech engine");
+        toggle("Audio Ducking",
+                "Turns other sound down while Kovox is talking");
+        toggle("Auto Scroll Position",
+                "Says which rows are showing after you scroll a list");
+        toggle("Touch Typing",
+                "On the keyboard, lifting your finger types the key, with no double tap");
         heading("Volume");
-        row("Accessibility Volume");
-        row("Media Volume");
-        row("Ring Volume");
-        row("Notification Volume");
-        row("Alarm Volume");
-        row("Call Volume");
+        row("Accessibility Volume",
+                "How loud Kovox and its sounds are, compared with everything else");
+        row("Media Volume",
+                "Music, videos and games");
+        row("Ring Volume",
+                "Incoming calls");
+        row("Notification Volume",
+                "Alerts from apps");
+        row("Alarm Volume",
+                "Alarms and timers");
+        row("Call Volume",
+                "The other person during a call");
         heading("Timing");
-        row("Tap Timing");
-        row("Multi-tap Timing");
-        row("Multi-tap Max Duration");
-        row("Explore Delay");
-        row("Split Tap Arm Delay");
-        row("Split Tap Window");
-        row("Long Press Delay");
-        row("Volume Key Repeat");
+        row("Tap Timing",
+                "How long Kovox waits for the second tap of a double tap. Lower feels faster, higher is easier");
+        row("Multi-tap Timing",
+                "The longest gap allowed between taps made with two or more fingers");
+        row("Multi-tap Max Duration",
+                "How long fingers can stay down and still count as a tap with two or more fingers");
+        row("Explore Delay",
+                "How long to hold a finger still before dragging it explores the screen");
+        row("Split Tap Arm Delay",
+                "How long the first finger must be down before tapping a second finger activates the item");
+        row("Split Tap Window",
+                "How quickly the second finger must lift to count as a split tap");
+        row("Long Press Delay",
+                "How long to hold a double tap before it becomes a long press");
+        row("Volume Key Repeat",
+                "The time between steps while you hold a volume key. Lower is faster");
     }
 
     void buildChangelog() {
@@ -160,12 +181,19 @@ public class SettingsActivity extends Activity {
         if (!line.isEmpty()) add(new TextView(this), line);
     }
 
-    void row(String setting) {
-        rows.add(add(new Row(this, setting), setting));
+    void row(String setting, String about) {
+        rows.add(add(new Row(this, setting, about), setting));
     }
 
-    void toggle(final String setting) {
-        final Switch w = add(new Switch(this), setting);
+    void toggle(final String setting, final String about) {
+        final Switch w = add(new Switch(this) {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
+                super.onInitializeAccessibilityNodeInfo(n);
+                n.getExtras().putString(KEY_ABOUT, about);
+            }
+        }, setting + "\n" + about);
+        w.setContentDescription(setting);   // the explanation is spoken last, from the extras
         w.setChecked(ReaderService.instance != null && ReaderService.instance.isOn(setting));
         // no speech here: the reader already says an item's new state when it changes
         w.setOnClickListener(new View.OnClickListener() {
@@ -186,22 +214,27 @@ public class SettingsActivity extends Activity {
 
     /** A setting changed by flicking up and down, through the same code as on the rotor. */
     static final class Row extends TextView {
-        final String setting;
+        final String setting, about;
 
-        Row(Context c, String setting) {
+        Row(Context c, String setting, String about) {
             super(c);
             this.setting = setting;
+            this.about = about;
             setFocusable(true);
         }
 
         void refresh() {
             ReaderService s = ReaderService.instance;
-            if (s != null) setText(setting + ", " + s.settingValue(setting));
+            if (s == null) return;
+            String now = setting + ", " + s.settingValue(setting);
+            setText(now + "\n" + about);
+            setContentDescription(now);   // the explanation is spoken last, from the extras
         }
 
         @Override
         public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
             super.onInitializeAccessibilityNodeInfo(n);
+            n.getExtras().putString(KEY_ABOUT, about);
             // an empty range marks it adjustable without adding a second, meaningless percentage
             n.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                     AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0, 0, 0));

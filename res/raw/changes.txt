@@ -1,3 +1,7 @@
+1.2.0
+- Every setting in the menu now has a short description.
+- Updates is no longer on the rotor. Check for updates from the settings menu instead.
+
 1.1.0
 - New Settings choice on the rotor. Stay on it for a second and a menu opens with every setting.
 - The menu starts with a Back button, which closes it.
