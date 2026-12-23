@@ -1,3 +1,6 @@
+1.7.0
+- Kovox now checks for updates every minute while the phone is awake. Change it with Check for Updates Every in settings, from 1 minute up to 1 day.
+
 1.6.0
 - New Automatic Updates switch in settings, off by default. It installs new versions as soon as Kovox finds them, and needs Android 12 or later.
 - Updates now have their own heading in settings.

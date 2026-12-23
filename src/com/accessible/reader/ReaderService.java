@@ -2593,6 +2593,9 @@ public class ReaderService extends AccessibilityService {
     /** One step of a setting, spoken. Shared by the rotor and the settings menu. */
     void applySetting(String name, boolean down) {
         switch (name) {
+            case "Check for Updates Every":
+                updater.stepInterval(down);
+                return;
             case "Speaking Rate": {
                 rate = Math.max(0.5f, Math.min(4f, rate + (down ? -0.1f : 0.1f)));
                 prefs.edit().putFloat("rate", rate).apply();
@@ -2733,6 +2736,7 @@ public class ReaderService extends AccessibilityService {
                     if (e.packageName == null ? ttsEngine == null : e.packageName.equals(ttsEngine)) return e.label;
                 }
                 return "Device default";
+            case "Check for Updates Every": return updater.intervalText();
             case "TTS Voice": return ttsVoiceName == null ? "automatic" : ttsVoiceName;
             case "Accessibility Volume": return Math.round(speechVolume * 100f) + " percent";
             case "Media Volume": return streamPercent(AudioManager.STREAM_MUSIC);

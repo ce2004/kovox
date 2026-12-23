@@ -38,8 +38,12 @@ final class Updater {
     static final String APK_NAME = "Kovox.apk";
     static final String ACTION_STATUS = "com.accessible.reader.INSTALL_STATUS";
     static final long FIRST_CHECK_MS = 60_000;
-    static final long POLL_MS = 60L * 60_000;
-    static final long CHECK_EVERY_MS = 24L * 60 * 60_000;
+    static final long POLL_MS = 60_000;
+    static final long DAY_MS = 24L * 60 * 60_000;
+    /** Redirects to the newest release's page. Unlike the API, which allows 60 requests an hour
+     *  from one address (a whole mobile network can share one), this is fine to ask every minute. */
+    static final String LATEST_PAGE = "https://github.com/ce2004/kovox/releases/latest";
+    static final int[] INTERVALS = {1, 5, 15, 30, 60, 360, 1440};   // minutes
 
     static final class Release {
         String version, notes, url;
@@ -51,6 +55,8 @@ final class Updater {
     boolean busy;
     volatile boolean closed;
     Release available;
+    boolean peeking;    // a background look is under way; never blocks the menu's button
+    String autoSaid = "";   // the version "Updating Kovox" was last said for, so retries are quiet
     boolean auto;       // the install under way was started by Automatic Updates, so failures stay quiet
 
     Updater(ReaderService s) {
@@ -94,11 +100,78 @@ final class Updater {
     final Runnable poll = new Runnable() {
         public void run() {
             long since = System.currentTimeMillis() - s.prefs.getLong("updateCheckedAt", 0);
-            // a negative gap means the clock was set back; check rather than wait it out
-            if (since < 0 || since >= CHECK_EVERY_MS) check(false);
+            // a negative gap means the clock was set back; check rather than wait it out. The
+            // slack keeps "every minute" from slipping to every second one.
+            if (since < 0 || since >= interval() * 60_000L - 5_000) peek();
             s.main.postDelayed(this, POLL_MS);
         }
     };
+
+    int interval() {
+        return s.prefs.getInt("updateEvery", INTERVALS[0]);
+    }
+
+    String intervalText() {
+        int m = interval();
+        if (m == 1) return "1 minute";
+        if (m < 60) return m + " minutes";
+        if (m == 60) return "1 hour";
+        return m == 1440 ? "1 day" : m / 60 + " hours";
+    }
+
+    void stepInterval(boolean down) {
+        int i = 0;
+        while (i < INTERVALS.length - 1 && INTERVALS[i] < interval()) i++;
+        i = Math.max(0, Math.min(INTERVALS.length - 1, i + (down ? -1 : 1)));
+        s.prefs.edit().putInt("updateEvery", INTERVALS[i]).apply();
+        s.speak(intervalText());
+    }
+
+    /** The background check: a tiny request, followed by the full one only if there's news. */
+    void peek() {
+        if (busy || peeking) return;
+        peeking = true;
+        new Thread("reader-update-peek") {
+            @Override
+            public void run() {
+                String v = null;
+                try {
+                    v = latestVersion();
+                } catch (Exception e) {
+                    Log.i(ReaderService.TAG, "update peek: " + e);
+                }
+                final String version = v;
+                onMain(new Runnable() {
+                    public void run() {
+                        peeking = false;
+                        if (version != null) peeked(version);
+                    }
+                });
+            }
+        }.start();
+    }
+
+    void peeked(String version) {
+        s.prefs.edit().putLong("updateCheckedAt", System.currentTimeMillis()).apply();
+        if (busy || versionNumber(version) <= versionNumber(installedVersion())) return;
+        if (available == null || !version.equals(available.version)) check(false);
+        else if (autoAllowed(available)) install(available, true);
+        else announce(available);
+    }
+
+    static String latestVersion() throws Exception {
+        HttpURLConnection c = open(LATEST_PAGE);
+        try {
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod("HEAD");
+            String to = c.getHeaderField("Location");
+            int at = to == null ? -1 : to.lastIndexOf("/tag/v");
+            if (at < 0) throw new IOException("HTTP " + c.getResponseCode() + " to " + to);
+            return to.substring(at + 6);
+        } finally {
+            c.disconnect();
+        }
+    }
 
     void start() {
         IntentFilter f = new IntentFilter(ACTION_STATUS);
@@ -198,7 +271,7 @@ final class Updater {
     void checked(Release r, boolean worked, boolean asked) {
         if (!worked) {
             if (asked) s.speak("Couldn't check for updates");
-            return;   // not recorded, so the next hourly poll tries again
+            return;   // not recorded, so the next poll tries again
         }
         s.prefs.edit().putLong("updateCheckedAt", System.currentTimeMillis()).apply();
         if (r == null || versionNumber(r.version) <= versionNumber(installedVersion())) {
@@ -241,9 +314,14 @@ final class Updater {
     void announce(Release r) {
         if (s.isOn("Update Notifications")) {
             // One notification per version, spoken here because the reader ignores its own app's
-            // events. Without permission to notify, saying it once a day is all that's left.
+            // events. Without permission to notify, say it once a day, however often it checks.
             boolean canNotify = notifications().areNotificationsEnabled();
             if (canNotify && r.version.equals(s.prefs.getString("notifiedVersion", ""))) return;
+            long said = System.currentTimeMillis() - s.prefs.getLong("announcedAt", 0);
+            if (!canNotify && said >= 0 && said < DAY_MS
+                    && r.version.equals(s.prefs.getString("announcedVersion", ""))) return;
+            s.prefs.edit().putLong("announcedAt", System.currentTimeMillis())
+                    .putString("announcedVersion", r.version).apply();
             if (canNotify) sendNotification(r);
             s.speakQueued("Kovox " + r.version + " is available. Turn the rotor to Settings to install it");
         }
@@ -336,7 +414,10 @@ final class Updater {
         busy = true;
         auto = automatic;
         if (!automatic) s.speak("Downloading version " + r.version);
-        else if (s.screenIsOn()) s.speakQueued("Updating Kovox to version " + r.version);
+        else if (s.screenIsOn() && !autoSaid.equals(r.version)) {
+            autoSaid = r.version;
+            s.speakQueued("Updating Kovox to version " + r.version);
+        }
         new Thread("reader-update-install") {
             @Override
             public void run() {
@@ -347,8 +428,8 @@ final class Updater {
                     onMain(new Runnable() {
                         public void run() {
                             busy = false;
-                            if (automatic) s.prefs.edit().remove("updateCheckedAt").apply();   // retry within the hour
-                            else s.speak("Couldn't download the update");
+                            // an automatic one is tried again at the next check
+                            if (!automatic) s.speak("Couldn't download the update");
                         }
                     });
                 }

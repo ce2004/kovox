@@ -35,7 +35,7 @@ Turn the rotor to Settings, one turn left of Characters, and stay there for a se
 
 ## Updates
 
-Kovox checks this page for a new release about once a day and sends a notification when there is one. You can turn that off in the settings menu. Open the settings menu, then:
+Kovox checks this page for a new release every minute while the phone is awake, and sends a notification when there is one. You can change how often it checks, or turn the notification off, in the settings menu. Open the settings menu, then:
 
 - Double tap Check for updates, and double tap it again to install what it finds
 - Open What's new to hear the changes

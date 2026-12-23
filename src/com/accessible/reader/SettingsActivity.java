@@ -117,6 +117,8 @@ public class SettingsActivity extends Activity {
                 if (s != null) s.updater.menuPressed();
             }
         });
+        row("Check for Updates Every",
+                "How often Kovox looks for a new version. Checking less often uses less battery and data");
         toggle("Update Notifications",
                 "Tells you when a new version of Kovox is out");
         if (Updater.autoSupported()) {
