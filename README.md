@@ -34,7 +34,7 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 
 Turn the rotor to Settings, its last choice, and stay there for a second. From the first choice that is one turn left. A menu opens with a Back button, what's new, updates, and every setting with a short description. Flick up or down on a setting to change it, or double tap a switch. Back stays at the top of the screen and closes the menu. The timing of taps and holds is under Advanced settings.
 
-The rotor starts with Characters, Words, Braille Screen Input (only in a text field), Headings, Links, Speaking Rate, Pitch, TTS Engine, TTS Voice and Audio Ducking. Under Rotor, Configure rotor chooses what is on the rotor and in what order. The same heading has the rotor's sounds, vibration, how far to turn, and what it says.
+The rotor starts with Characters, Words, Braille Screen Input (in a text field or on the home screen), Headings, Links, Speaking Rate, Pitch, TTS Engine, TTS Voice and Audio Ducking. Under Rotor, Configure rotor chooses what is on the rotor and in what order. The same heading has the rotor's sounds, vibration, how far to turn, and what it says.
 
 ## Volume
 
@@ -51,6 +51,8 @@ Move to a text field and turn the rotor to Braille Screen Input. It opens after 
 - Two-finger swipe down: read everything typed
 - Three-finger swipe right or left: contracted braille on or off
 - Three-finger swipe up: calibrate again
+
+On the home screen, with any launcher, the same thing opens apps. Type part of an app's name, swipe up or down through the matches, and swipe right with two fingers to open the one you hear.
 
 Every swipe can be changed under Braille screen input in the settings menu. It types Unified English Braille, uncontracted at first. Password fields need Android 13 or later.
 

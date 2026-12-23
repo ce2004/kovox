@@ -289,6 +289,8 @@ public class SettingsActivity extends Activity {
                 "In a text field, turn the rotor to it, or tap twice with two fingers, one at each side of the screen. Pinch or turn the rotor to close it");
         row(BrailleKeyboard.DELAY,
                 "How long to stay on Braille Screen Input on the rotor before it opens");
+        toggle(BrailleKeyboard.APPS,
+                "On the home screen, type part of an app's name in braille, swipe up or down through the matches, and swipe right with two fingers to open one");
         toggle(BrailleKeyboard.CONTRACTED,
                 "Types contracted English braille. Each word is written when you finish it");
         link("Braille gestures", PAGE_BRAILLE);

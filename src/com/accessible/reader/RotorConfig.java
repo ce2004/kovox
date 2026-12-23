@@ -15,7 +15,7 @@ final class RotorConfig {
     static final String[][] ALL = {
             {"Characters", "Moves by letter"},
             {"Words", "Moves by word"},
-            {BrailleKeyboard.ROTOR, "Stay on it to type in braille, only when you are in a text field"},
+            {BrailleKeyboard.ROTOR, "Stay on it to type in braille, in a text field or on the home screen"},
             {"Speaking Rate", "How fast Kovox talks"},
             {"Pitch", "How high or low the voice is"},
             {"Headings", "Jumps between headings"},

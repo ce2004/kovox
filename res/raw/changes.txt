@@ -1,3 +1,8 @@
+1.15.0
+- Open any app in braille from the home screen, with any launcher. Turn the rotor to Braille Screen Input, or double tap with a finger at each side of the screen, and type part of the app's name.
+- Swipe up or down to go through the matches, and swipe right with two fingers to open the one you hear.
+- You can turn this off in settings, under Braille screen input.
+
 1.14.0
 - Double tapping a text field now says it is a text field, that you are editing, and where the insertion point is, even when it is empty. Double tapping again moves the insertion point and says the same.
 - Braille Screen Input is now on the rotor when you are in a text field. Stay on it for half a second and it opens.

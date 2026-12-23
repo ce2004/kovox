@@ -28,7 +28,8 @@ final class BrailleKeyboard {
             ENTER = "Braille Letters Are Typed When", SWIPE = "Braille Swipe Length",
             SOUNDS = "Braille Sounds", VIBRATION = "Braille Vibration",
             HINTS = "Braille Spoken Instructions", CONFIRM = "Confirm Before Sending",
-            CLOSE_AFTER = "Close After Sending", DELAY = "Braille Opening Delay";
+            CLOSE_AFTER = "Close After Sending", DELAY = "Braille Opening Delay",
+            APPS = "Open Apps from the Home Screen";
     static final String ROTOR = "Braille Screen Input";   // its name on the rotor
 
     /** Settings with several choices: name, saved as, then the choices. The first is the default. */
@@ -65,6 +66,7 @@ final class BrailleKeyboard {
             case VIBRATION: return new String[]{"brailleVibration", "on"};
             case HINTS: return new String[]{"brailleHints", "on"};
             case CONFIRM: return new String[]{"brailleConfirm", ""};
+            case APPS: return new String[]{"brailleApps", "on"};
             case CLOSE_AFTER: return new String[]{"brailleCloseAfter", ""};
             default: return null;
         }
@@ -152,18 +154,26 @@ final class BrailleKeyboard {
             public void run() {
                 if (open) return;
                 ReaderService.Item c = s.current;
+                if (tries == 0 && canOpenApps()) {
+                    s.main.post(new Runnable() {
+                        public void run() {
+                            begin(fromRotor, true);
+                        }
+                    });
+                    return;
+                }
                 // a selected field that isn't being edited yet wins over one that is
                 boolean waiting = c != null && c.editable && tries == 0 && c.node.refresh() && !c.node.isFocused();
                 if (!waiting && (target() != null || connected())) {
                     s.main.post(new Runnable() {
                         public void run() {
-                            begin(fromRotor);
+                            begin(fromRotor, false);
                         }
                     });
                     return;
                 }
                 if (c == null || !c.editable || tries > 8) {
-                    problem(tries > 8 ? "This text field didn't open for typing" : "Move to a text field first");
+                    problem(tries > 8 ? "This text field didn't open for typing" : s.isOn(APPS) ? "Move to a text field or the home screen first" : "Move to a text field first");
                     return;
                 }
                 if (tries++ == 0) {
@@ -176,8 +186,22 @@ final class BrailleKeyboard {
         });
     }
 
-    private void begin(boolean fromRotor) {
+    /** On the home screen, and not in a text field there such as the launcher's own search. */
+    boolean canOpenApps() {
+        ReaderService.Item c = s.current;
+        if (!s.isOn(APPS) || s.keyboardShown || (c != null && c.editable)) return false;
+        try {
+            AccessibilityNodeInfo n = c != null ? c.node : s.getRootInActiveWindow();
+            return n != null && AppSearch.isHome(s, n.getPackageName());
+        } catch (Exception e) {
+            Log.w(ReaderService.TAG, "canOpenApps", e);
+            return false;
+        }
+    }
+
+    private void begin(boolean fromRotor, final boolean forApps) {
         if (open || s.layer == null) return;
+        apps = forApps;
         open = true;
         contracted = s.isOn(CONTRACTED);
         chord.clear();
@@ -186,7 +210,8 @@ final class BrailleKeyboard {
         s.work.post(new Runnable() {
             public void run() {
                 forget();
-                field = target();
+                field = forApps ? null : target();
+                if (forApps) startApps();
             }
         });
         holdScreen(true);
@@ -196,6 +221,7 @@ final class BrailleKeyboard {
             layout = BrailleLayout.load(s.prefs.getString("brailleDots", ""));
         }
         String mode = contracted ? "Contracted braille" : "Uncontracted braille";
+        if (forApps) mode = "Open an app. " + mode;
         if (layout == null) mode += s.isOn(HINTS)
                 ? ". Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close" : ". Calibrate";
         if (fromRotor) s.speakQueued(mode);   // after the rotor has finished saying its name
@@ -228,12 +254,14 @@ final class BrailleKeyboard {
     void close(boolean aloud) {
         if (!open) return;
         open = false;
+        final boolean wasApps = apps;
         chord.clear();
         holdScreen(false);
         s.work.post(new Runnable() {
             public void run() {
-                finishWord("");
+                if (!wasApps) finishWord("");
                 forget();
+                allApps = found = new ArrayList<>();
             }
         });
         if (!aloud) return;
@@ -375,7 +403,12 @@ final class BrailleKeyboard {
         if (Math.hypot(dx, dy) >= lengths[choice(SWIPE)] * mm) {
             if (layout == null) problem("Calibrate first. Press dots " + (rightHand == null ? "4, 5 and 6" : "1, 2 and 3"));
             else if (fs.size() > 3) problem("Too many fingers");
-            else act(action(fs.size(), layout.direction(dx, dy)));
+            else {
+                int way = layout.direction(dx, dy);
+                if (apps && fs.size() == 1 && way >= BrailleLayout.UP) act(way == BrailleLayout.UP ? "previous app" : "next app");
+                else if (apps && fs.size() == 2 && way == BrailleLayout.RIGHT) act("open app");
+                else act(action(fs.size(), way));
+            }
             return;
         }
         float[][] p = new float[fs.size()][];
@@ -442,6 +475,10 @@ final class BrailleKeyboard {
         s.work.post(new Runnable() {
             public void run() {
                 try {
+                    if (apps) {
+                        appAction(action);
+                        return;
+                    }
                     if (!checkField()) return;
                     if (!"send".equals(action)) sendAskedAt = 0;
                     perform(action);
@@ -518,6 +555,141 @@ final class BrailleKeyboard {
         }
     }
 
+    // ---- opening apps from the home screen, all on the worker thread ----
+
+    private volatile boolean apps;   // finding an app, not typing into a field
+    private List<AppSearch.App> allApps = new ArrayList<>(), found = new ArrayList<>();
+    private int at;                  // which of the found ones is chosen
+    private final ArrayList<int[]> words = new ArrayList<>();   // finished ones, before cells
+
+    private void startApps() {
+        words.clear();
+        allApps = AppSearch.all(s);
+        found = allApps;
+        at = -1;
+    }
+
+    /** What was typed so far, read as plain letters or as contracted braille. */
+    private String reading(boolean asContracted) {
+        ArrayList<int[]> all = new ArrayList<>(words);
+        int[] last = new int[cells.size()];
+        for (int i = 0; i < last.length; i++) last[i] = cells.get(i);
+        all.add(last);
+        StringBuilder b = new StringBuilder();
+        for (int[] w : all) {
+            Braille.Result r = Braille.translate(w, asContracted);
+            if (r.unknown) return null;
+            b.append(b.length() == 0 ? "" : " ").append(r.text);
+        }
+        return b.toString();
+    }
+
+    private void search(String first) {
+        ArrayList<String> readings = new ArrayList<>();
+        // part of a name is often a wordsign on its own, so plain letters count in both modes
+        if (reading(false) != null) readings.add(reading(false));
+        if (contracted && reading(true) != null) readings.add(reading(true));
+        found = AppSearch.matching(allApps, readings);
+        boolean nothingTyped = cells.isEmpty() && words.isEmpty();
+        at = nothingTyped || found.isEmpty() ? -1 : 0;
+        String say = first.isEmpty() ? "" : first + ". ";
+        if (nothingTyped) say(say + "Nothing typed");
+        else if (found.isEmpty()) problem(say + "No apps found");
+        else say(say + chosen());
+    }
+
+    private String chosen() {
+        return found.get(at).name + ", " + (at + 1) + " of " + found.size();
+    }
+
+    private void appAction(String action) {
+        switch (action) {
+            case "previous app":
+            case "next app":
+            case "cursor back":
+            case "cursor forward":
+            case "cursor to start":
+            case "cursor to end": {
+                if (found.isEmpty()) {
+                    problem("No apps found");
+                    return;
+                }
+                int n = found.size();
+                if (action.endsWith("start")) at = 0;
+                else if (action.endsWith("end")) at = n - 1;
+                else if (action.startsWith("next") || action.endsWith("forward")) at = (at + 1) % n;
+                else at = at <= 0 ? n - 1 : at - 1;
+                sound(s.sounds.brailleSpace);
+                say(chosen());
+                return;
+            }
+            case "open app":
+            case "new line":
+            case "send": {
+                if (at < 0 || at >= found.size()) {
+                    problem("Type part of an app's name first");
+                    return;
+                }
+                final AppSearch.App a = found.get(at);
+                if (!AppSearch.open(s, a)) {
+                    problem("Couldn't open " + a.name);
+                    return;
+                }
+                sound(s.sounds.brailleSend);
+                say("Opening " + a.name);
+                s.main.post(new Runnable() {
+                    public void run() {
+                        close(false);
+                    }
+                });
+                return;
+            }
+            case "space": {
+                if (cells.isEmpty()) return;
+                int[] w = new int[cells.size()];
+                for (int i = 0; i < w.length; i++) w[i] = cells.get(i);
+                words.add(w);
+                cells.clear();
+                sound(s.sounds.brailleSpace);
+                search("space");
+                return;
+            }
+            case "delete":
+                if (cells.isEmpty() && words.isEmpty()) {
+                    s.boundary();
+                    return;
+                }
+                if (cells.isEmpty()) for (int c : words.remove(words.size() - 1)) cells.add(c);
+                else cells.remove(cells.size() - 1);
+                sound(s.sounds.brailleDelete);
+                search("");
+                return;
+            case "delete word":
+                if (cells.isEmpty() && words.isEmpty()) {
+                    s.boundary();
+                    return;
+                }
+                if (cells.isEmpty()) words.remove(words.size() - 1);
+                cells.clear();
+                sound(s.sounds.brailleDelete);
+                search("");
+                return;
+            case "contracted on or off":
+                contracted = !contracted;
+                s.prefs.edit().putBoolean("brailleContracted", contracted).apply();
+                sound(contracted ? s.sounds.brailleOn : s.sounds.brailleOff);
+                say(contracted ? "Contracted" : "Uncontracted");
+                return;
+            case "read everything typed": {
+                String typed = reading(contracted);
+                say((typed == null || typed.trim().isEmpty() ? "Nothing typed" : typed)
+                        + (at < 0 ? "" : ". " + chosen()));
+                return;
+            }
+            default:
+        }
+    }
+
     // ---- typing, all on the worker thread ----
 
     private AccessibilityNodeInfo field;             // where the word being typed is going
@@ -569,6 +741,11 @@ final class BrailleKeyboard {
 
     private void type(int cell) {
         try {
+            if (apps) {
+                cells.add(cell);
+                search(choice(FEEDBACK) < 2 ? Braille.name(cell, contracted) : "");
+                return;
+            }
             if (!checkField()) return;
             sendAskedAt = 0;
             cells.add(cell);

@@ -2765,7 +2765,8 @@ public class ReaderService extends AccessibilityService {
         Item c = current;
         if (c == null || customActions(c.node).isEmpty()) o.remove("Actions");
         if (!keyboardShown) o.remove("Typing Mode");
-        if (!isOn(BrailleKeyboard.ENABLED) || !((c != null && c.editable) || (keyboardShown && editingNode != null)))
+        if (!isOn(BrailleKeyboard.ENABLED)
+                || !((c != null && c.editable) || (keyboardShown && editingNode != null) || braille.canOpenApps()))
             o.remove(BrailleKeyboard.ROTOR);
         o.add("Settings");   // always last and always there: it is the only way into the menu
         return o;
