@@ -1,3 +1,8 @@
+1.8.0
+- New Rotor heading in settings. Configure rotor lets you choose what is on the rotor, and Change order moves things around.
+- New rotor choices you can turn on: Buttons, Text Fields, Check Boxes and Screen Curtain.
+- The rotor can say the current value and your position as you turn it. You can also change its sounds, vibration, how far to turn, and whether it wraps around.
+
 1.7.0
 - Kovox now checks for updates every minute while the phone is awake. Change it with Check for Updates Every in settings, from 1 minute up to 1 day.
 

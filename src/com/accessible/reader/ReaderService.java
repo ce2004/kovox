@@ -118,7 +118,6 @@ public class ReaderService extends AccessibilityService {
     static final float EDGE_STAGE3_MM = 70f;
     static final float EDGE_SLACK_MM = 4f;
     static final float SCRUB_MM = 5f;
-    static final float ROTOR_STEP_DEG = 30f;
     static final long TAP_MAX_MS = 220;
     // The following are the "wait to see if you're about to do more" timing constants - these
     // directly cause the "is it waiting before acting?" feeling, since recognizing a double/triple
@@ -1816,7 +1815,7 @@ public class ReaderService extends AccessibilityService {
                             if (d < -180) d += 360;
                             prevAngle = ang;
                             accAngle += d;
-                            if (Math.abs(accAngle) >= ROTOR_STEP_DEG) {
+                            if (Math.abs(accAngle) >= rotorStepDegrees()) {
                                 rotating = true;
                                 rotorTurn(accAngle > 0);
                                 accAngle = 0;
@@ -2465,50 +2464,83 @@ public class ReaderService extends AccessibilityService {
     // ---- rotor ----
 
     List<String> rotorOptions() {
-        ArrayList<String> o = new ArrayList<>();
-        o.add("Characters");
-        o.add("Words");
-        o.add("Speaking Rate");
-        o.add("Headings");
-        o.add("Links");
-        o.add("Media Volume");
-        o.add("Ring Volume");
-        o.add("Notification Volume");
-        o.add("Alarm Volume");
-        o.add("Call Volume");
-        o.add("Accessibility Volume");
-        o.add("TTS Engine");
-        o.add("TTS Voice");
-        o.add("Audio Ducking");
-        o.add("Auto Scroll Position");
-        o.add("Tap Timing");
-        o.add("Multi-tap Timing");
-        o.add("Explore Delay");
-        o.add("Multi-tap Max Duration");
-        o.add("Split Tap Arm Delay");
-        o.add("Split Tap Window");
-        o.add("Long Press Delay");
-        o.add("Volume Key Repeat");
+        List<String> o = RotorConfig.active(prefs);
         Item c = current;
-        if (c != null && !customActions(c.node).isEmpty()) o.add("Actions");
-        if (keyboardShown) o.add("Typing Mode");
-        o.add("Settings");   // last, so it is always one turn left of Characters
+        if (c == null || customActions(c.node).isEmpty()) o.remove("Actions");
+        if (!keyboardShown) o.remove("Typing Mode");
+        o.add("Settings");   // always last and always there: it is the only way into the menu
         return o;
     }
 
     void rotorTurn(boolean clockwise) {
         List<String> o = rotorOptions();
         int i = o.indexOf(rotor);
-        if (i < 0) i = clockwise ? -1 : 0;
-        i = (i + (clockwise ? 1 : -1) + o.size()) % o.size();
+        if (i < 0) i = clockwise ? -1 : o.size();   // the choice in use was taken off the rotor
+        int to = i + (clockwise ? 1 : -1);
+        if (!isOn("Rotor Wraps Around") && (to < 0 || to >= o.size())) {
+            boundary();
+            speak(rotor);
+            return;
+        }
+        i = (to + o.size()) % o.size();
         rotor = o.get(i);
         prefs.edit().putString("rotor", rotor).apply();
         actionIndex = -1;
-        sounds.play(clockwise ? sounds.rotorRight : sounds.rotorLeft);
-        haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
-        speak(rotor);
+        if (isOn("Rotor Sounds")) sounds.play(clockwise ? sounds.rotorRight : sounds.rotorLeft);
+        if (isOn("Rotor Vibration")) haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
+        String say = rotor;
+        if (isOn("Speak Rotor Values")) {
+            String value = rotorValue(rotor);
+            if (!value.isEmpty()) say += ", " + value;
+        }
+        if (isOn("Speak Rotor Position")) say += ", " + (i + 1) + " of " + o.size();
+        speak(say);
         main.removeCallbacks(openSettingsTask);
-        if ("Settings".equals(rotor)) main.postDelayed(openSettingsTask, SETTINGS_DWELL_MS);
+        if ("Settings".equals(rotor)) main.postDelayed(openSettingsTask, settingsDwellMs());
+    }
+
+    int rotorStepDegrees() {
+        return prefs.getInt("rotorStepDegrees", 30);
+    }
+
+    long settingsDwellMs() {
+        return prefs.getLong("settingsDwellMs", 1000);
+    }
+
+    /** The current value of a rotor choice that has one, or an empty string. */
+    String rotorValue(String name) {
+        switch (name) {
+            case "Audio Ducking":
+            case "Auto Scroll Position":
+            case "Screen Curtain":
+                return isOn(name) ? "on" : "off";
+            case "Typing Mode":
+                return touchTyping ? "touch typing" : "standard typing";
+            default:
+                return settingValue(name);
+        }
+    }
+
+    /** On and off settings that are nothing more than a saved yes or no: key and default. */
+    static String[] plainSwitch(String name) {
+        switch (name) {
+            case "Rotor Sounds": return new String[]{"rotorSounds", "on"};
+            case "Rotor Vibration": return new String[]{"rotorVibration", "on"};
+            case "Rotor Wraps Around": return new String[]{"rotorWraps", "on"};
+            case "Speak Rotor Position": return new String[]{"rotorSaysPosition", ""};
+            case "Speak Rotor Values": return new String[]{"rotorSaysValue", ""};
+            default: return null;
+        }
+    }
+
+    /** Setting names the menu uses for one rotor choice: is it there, and where. */
+    static final String ROTOR_HAS = "rotor:", ROTOR_ORDER = "order:";
+
+    /** "2, after Characters" */
+    String rotorPlace(String name) {
+        List<String> a = RotorConfig.active(prefs);
+        int i = a.indexOf(name);
+        return i <= 0 ? "first" : (i + 1) + ", after " + a.get(i - 1);
     }
 
     void rotorFlick(final boolean down) {
@@ -2570,7 +2602,10 @@ public class ReaderService extends AccessibilityService {
                 return;
             case "Headings":
             case "Links":
-                jumpTo(down, "Headings".equals(rotor));
+            case "Buttons":
+            case "Text Fields":
+            case "Check Boxes":
+                jumpTo(down, rotor);
                 return;
             case "Actions": {
                 if (c == null) return;
@@ -2593,6 +2628,17 @@ public class ReaderService extends AccessibilityService {
     /** One step of a setting, spoken. Shared by the rotor and the settings menu. */
     void applySetting(String name, boolean down) {
         switch (name) {
+            case "Screen Curtain":
+                toggleCurtain();
+                return;
+            case "Rotor Turn Amount":
+                prefs.edit().putInt("rotorStepDegrees",
+                        Math.max(10, Math.min(90, rotorStepDegrees() + (down ? -5 : 5)))).apply();
+                speak(rotorStepDegrees() + " degrees");
+                return;
+            case "Settings Menu Delay":
+                adjustTimingMs("settingsDwellMs", settingsDwellMs(), 250, 250, 3000, down);
+                return;
             case "Check for Updates Every":
                 updater.stepInterval(down);
                 return;
@@ -2675,6 +2721,10 @@ public class ReaderService extends AccessibilityService {
                 cycleTtsVoice(down);
                 return;
             default:
+                if (!name.startsWith(ROTOR_ORDER)) return;
+                String choice = name.substring(ROTOR_ORDER.length());
+                if (RotorConfig.move(prefs, choice, down)) speak(rotorPlace(choice));
+                else boundary();
         }
     }
 
@@ -2687,7 +2737,10 @@ public class ReaderService extends AccessibilityService {
             case "Screen Curtain": return curtain;
             case "Automatic Updates": return prefs.getBoolean("autoUpdate", false);
             case "Update Notifications": return prefs.getBoolean("updateNotify", true);
-            default: return false;
+            default:
+                if (name.startsWith(ROTOR_HAS)) return RotorConfig.isOn(prefs, name.substring(ROTOR_HAS.length()));
+                String[] plain = plainSwitch(name);
+                return plain != null && prefs.getBoolean(plain[0], "on".equals(plain[1]));
         }
     }
 
@@ -2717,6 +2770,11 @@ public class ReaderService extends AccessibilityService {
                 prefs.edit().putBoolean("touchTyping", touchTyping).apply();
                 break;
             default:
+                if (name.startsWith(ROTOR_HAS)) {
+                    RotorConfig.setOn(prefs, name.substring(ROTOR_HAS.length()), !isOn(name));
+                } else if (plainSwitch(name) != null) {
+                    prefs.edit().putBoolean(plainSwitch(name)[0], !isOn(name)).apply();
+                }
         }
         return isOn(name);
     }
@@ -2752,11 +2810,12 @@ public class ReaderService extends AccessibilityService {
             case "Split Tap Window": return splitTapMs + " milliseconds";
             case "Long Press Delay": return longPressMs + " milliseconds";
             case "Volume Key Repeat": return volumeRepeatMs + " milliseconds";
-            default: return "";
+            case "Rotor Turn Amount": return rotorStepDegrees() + " degrees";
+            case "Settings Menu Delay": return settingsDwellMs() + " milliseconds";
+            default: return name.startsWith(ROTOR_ORDER) ? rotorPlace(name.substring(ROTOR_ORDER.length())) : "";
         }
     }
 
-    static final long SETTINGS_DWELL_MS = 1000;
     static volatile ReaderService instance;   // for SettingsActivity, which runs in this process
 
     final Runnable openSettingsTask = new Runnable() {
@@ -2772,7 +2831,8 @@ public class ReaderService extends AccessibilityService {
             return;
         }
         // leave the rotor on something useful, so flicking in the menu doesn't reopen it
-        rotor = "Characters";
+        List<String> choices = RotorConfig.active(prefs);
+        rotor = choices.isEmpty() ? "Characters" : choices.get(0);
         prefs.edit().putString("rotor", rotor).apply();
         try {
             startActivity(new Intent(this, SettingsActivity.class)
@@ -2996,14 +3056,25 @@ public class ReaderService extends AccessibilityService {
         }
     }
 
-    void jumpTo(boolean forward, boolean heading) {
+    static boolean isKind(Item it, String kind) {
+        switch (kind) {
+            case "Headings": return it.heading;
+            case "Links": return it.link;
+            case "Text Fields": return it.editable;
+            case "Check Boxes": return it.node.isCheckable();
+            case "Buttons": return "button".equals(role(it.node, className(it.node)));
+            default: return false;
+        }
+    }
+
+    void jumpTo(boolean forward, String kind) {
         if (dirty) rebuild();
         List<Item> list = itemsInFocusWindow();
         Item c = current;
         int idx = c == null ? (forward ? -1 : list.size()) : indexOf(list, c);
         for (int i = idx + (forward ? 1 : -1); i >= 0 && i < list.size(); i += forward ? 1 : -1) {
             Item it = list.get(i);
-            if (heading ? it.heading : it.link) {
+            if (isKind(it, kind)) {
                 setCurrent(it, true, true);
                 return;
             }

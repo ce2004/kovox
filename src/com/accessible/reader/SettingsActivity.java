@@ -27,7 +27,8 @@ import java.util.List;
  */
 public class SettingsActivity extends Activity {
     static final String EXTRA_PAGE = "page";
-    static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2;
+    static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2,
+            PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4;
     static final String KEY_ABOUT = "com.accessible.reader.ABOUT";   // read by describe()
     static int visible;   // copies on screen; ReaderService ignores its own app's events otherwise
     static SettingsActivity showing;
@@ -42,7 +43,9 @@ public class SettingsActivity extends Activity {
         super.onCreate(state);
         int page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
         setTitle(page == PAGE_CHANGELOG ? "What's new"
-                : page == PAGE_ADVANCED ? "Advanced settings" : "Kovox settings");
+                : page == PAGE_ADVANCED ? "Advanced settings"
+                : page == PAGE_ROTOR ? "Configure rotor"
+                : page == PAGE_ROTOR_ORDER ? "Rotor order" : "Kovox settings");
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setFitsSystemWindows(true);
@@ -61,7 +64,7 @@ public class SettingsActivity extends Activity {
         setContentView(screen);
         if (page == PAGE_CHANGELOG) buildChangelog();
         else if (page == PAGE_ADVANCED) buildAdvanced();
-        else buildSettings();
+        else if (page == PAGE_SETTINGS) buildSettings();   // onStart builds the rotor pages
         // notifications are on by default, but Android 13 and later want the user's word first
         ReaderService s = ReaderService.instance;
         if (page == PAGE_SETTINGS && s != null && s.isOn("Update Notifications")
@@ -98,7 +101,17 @@ public class SettingsActivity extends Activity {
         visible++;
         showing = this;
         if (ReaderService.instance == null) finish();   // nothing to change while it's off
-        else refresh();
+        else {
+            // rebuilt on every visit, since the order may have changed on the page above this one
+            int page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
+            if (page == PAGE_ROTOR || page == PAGE_ROTOR_ORDER) {
+                list.removeAllViews();
+                rows.clear();
+                switches.clear();
+                buildRotor(page == PAGE_ROTOR_ORDER);
+            }
+            refresh();
+        }
     }
 
     @Override
@@ -128,6 +141,31 @@ public class SettingsActivity extends Activity {
         heading("Privacy");
         toggle("Screen Curtain",
                 "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
+        heading("Rotor");
+        link("Configure rotor", PAGE_ROTOR);
+        toggle("Speak Rotor Values",
+                "Says the current value when you turn to a setting, such as Speaking Rate, 43 percent");
+        toggle("Speak Rotor Position",
+                "Says where you are on the rotor, such as 3 of 20");
+        toggle("Rotor Wraps Around",
+                "Goes from the last choice back to the first. When off, the rotor stops at each end");
+        toggle("Rotor Sounds",
+                "Plays a sound for each turn");
+        toggle("Rotor Vibration",
+                "Vibrates for each turn");
+        row("Rotor Turn Amount",
+                "How far to twist your fingers for each choice. Lower turns faster, higher is steadier");
+        row("Settings Menu Delay",
+                "How long to stay on Settings before this menu opens");
+        button("Reset rotor", new View.OnClickListener() {
+            public void onClick(View v) {
+                ReaderService s = ReaderService.instance;
+                if (s == null) return;
+                RotorConfig.reset(s.prefs);
+                refresh();
+                s.speak("Rotor back to normal");
+            }
+        });
         heading("Speech");
         row("Speaking Rate",
                 "How fast Kovox talks");
@@ -175,6 +213,24 @@ public class SettingsActivity extends Activity {
                 "How long to hold a double tap before it becomes a long press");
         row("Volume Key Repeat",
                 "The time between steps while you hold a volume key. Lower is faster");
+    }
+
+    void buildRotor(boolean ordering) {
+        ReaderService s = ReaderService.instance;
+        if (ordering) {
+            note("Flick up to move a choice earlier, or down to move it later. Settings always stays last.");
+            for (String name : RotorConfig.active(s.prefs)) {
+                row(ReaderService.ROTOR_ORDER + name, name, "");
+            }
+            return;
+        }
+        link("Change order", PAGE_ROTOR_ORDER);
+        note("Choose what is on the rotor. Settings is always there, so you can get back to this menu.");
+        for (String name : RotorConfig.order(s.prefs)) {
+            for (String[] c : RotorConfig.ALL) {
+                if (c[0].equals(name)) toggle(ReaderService.ROTOR_HAS + name, name, c[1]);
+            }
+        }
     }
 
     void buildChangelog() {
@@ -243,18 +299,26 @@ public class SettingsActivity extends Activity {
     }
 
     void row(String setting, String about) {
-        rows.add(add(new Row(this, setting, about), setting));
+        row(setting, setting, about);
     }
 
-    void toggle(final String setting, final String about) {
+    void row(String setting, String label, String about) {
+        rows.add(add(new Row(this, setting, label, about), label));
+    }
+
+    void toggle(String setting, String about) {
+        toggle(setting, setting, about);
+    }
+
+    void toggle(final String setting, String label, final String about) {
         final Switch w = add(new Switch(this) {
             @Override
             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
                 super.onInitializeAccessibilityNodeInfo(n);
                 n.getExtras().putString(KEY_ABOUT, about);
             }
-        }, setting + "\n" + about);
-        w.setContentDescription(setting);   // the explanation is spoken last, from the extras
+        }, label + "\n" + about);
+        w.setContentDescription(label);   // the explanation is spoken last, from the extras
         w.setTag(setting);
         switches.add(w);   // refresh() sets the state
         // no speech here: the reader already says an item's new state when it changes
@@ -280,11 +344,12 @@ public class SettingsActivity extends Activity {
 
     /** A setting changed by flicking up and down, through the same code as on the rotor. */
     static final class Row extends TextView {
-        final String setting, about;
+        final String setting, label, about;
 
-        Row(Context c, String setting, String about) {
+        Row(Context c, String setting, String label, String about) {
             super(c);
             this.setting = setting;
+            this.label = label;
             this.about = about;
             setFocusable(true);
         }
@@ -292,15 +357,15 @@ public class SettingsActivity extends Activity {
         void refresh() {
             ReaderService s = ReaderService.instance;
             if (s == null) return;
-            String now = setting + ", " + s.settingValue(setting);
-            setText(now + "\n" + about);
+            String now = label + ", " + s.settingValue(setting);
+            setText(about.isEmpty() ? now : now + "\n" + about);
             setContentDescription(now);   // the explanation is spoken last, from the extras
         }
 
         @Override
         public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
             super.onInitializeAccessibilityNodeInfo(n);
-            n.getExtras().putString(KEY_ABOUT, about);
+            if (!about.isEmpty()) n.getExtras().putString(KEY_ABOUT, about);
             // an empty range marks it adjustable without adding a second, meaningless percentage
             n.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                     AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0, 0, 0));
@@ -315,7 +380,7 @@ public class SettingsActivity extends Activity {
                 ReaderService s = ReaderService.instance;
                 if (s == null) return false;
                 s.applySetting(setting, down);
-                refresh();
+                ((SettingsActivity) getContext()).refresh();   // moving one choice moves another
                 return true;
             }
             return super.performAccessibilityAction(action, args);

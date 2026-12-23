@@ -31,7 +31,9 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 
 ## Settings
 
-Turn the rotor to Settings, one turn left of Characters, and stay there for a second. A menu opens with a Back button, what's new, updates, and every setting with a short description. Flick up or down on a setting to change it, or double tap a switch. Back stays at the top of the screen and closes the menu. The timing of taps and holds is under Advanced settings.
+Turn the rotor to Settings, its last choice, and stay there for a second. From the first choice that is one turn left. A menu opens with a Back button, what's new, updates, and every setting with a short description. Flick up or down on a setting to change it, or double tap a switch. Back stays at the top of the screen and closes the menu. The timing of taps and holds is under Advanced settings.
+
+Under Rotor, Configure rotor chooses what is on the rotor and in what order. The same heading has the rotor's sounds, vibration, how far to turn, and what it says.
 
 ## Updates
 
