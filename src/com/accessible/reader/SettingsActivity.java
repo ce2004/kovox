@@ -71,6 +71,19 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    /** Without this Android setting, every install needs a confirmation on screen. */
+    void allowInstalls(ReaderService s) {
+        s.prefs.edit().remove("autoFailedVersion").apply();   // worth another try now
+        if (getPackageManager().canRequestPackageInstalls()) return;
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    android.net.Uri.parse("package:" + getPackageName())));
+            s.speakQueued("Android needs you to allow installs from Kovox. Turn that on here, then go back");
+        } catch (Exception e) {
+            s.speakQueued("Allow installs from Kovox in Android settings, or automatic updates won't work");
+        }
+    }
+
     void askToNotify() {
         String permission = "android.permission.POST_NOTIFICATIONS";
         if (android.os.Build.VERSION.SDK_INT >= 33
@@ -96,6 +109,7 @@ public class SettingsActivity extends Activity {
     }
 
     void buildSettings() {
+        heading("Updates");
         link("What's new", PAGE_CHANGELOG);
         updateButton = button("Check for updates", new View.OnClickListener() {
             public void onClick(View v) {
@@ -105,6 +119,11 @@ public class SettingsActivity extends Activity {
         });
         toggle("Update Notifications",
                 "Tells you when a new version of Kovox is out");
+        if (Updater.autoSupported()) {
+            toggle("Automatic Updates",
+                    "Installs new versions by itself as soon as Kovox finds them. Speech stops for a moment while it does");
+        }
+        heading("Privacy");
         toggle("Screen Curtain",
                 "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
         heading("Speech");
@@ -243,6 +262,7 @@ public class SettingsActivity extends Activity {
                 if (s == null) return;
                 w.setChecked(s.toggle(setting));
                 if (w.isChecked() && "Update Notifications".equals(setting)) askToNotify();
+                if (w.isChecked() && "Automatic Updates".equals(setting)) allowInstalls(s);
             }
         });
     }

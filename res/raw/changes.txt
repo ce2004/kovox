@@ -1,3 +1,8 @@
+1.6.0
+- New Automatic Updates switch in settings, off by default. It installs new versions as soon as Kovox finds them, and needs Android 12 or later.
+- Updates now have their own heading in settings.
+- Screen Curtain stays on when Kovox restarts or updates.
+
 1.5.0
 - Kovox sends a notification when a new version is out. It is on by default, and you can turn it off in settings.
 - In a text field, flick up or down to move the cursor. Kovox says the character or word just before it.

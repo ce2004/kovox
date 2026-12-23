@@ -26,7 +26,8 @@ import java.net.URL;
  * Finds new versions in the project's GitHub releases and installs them when asked.
  *
  * A release must be tagged vMAJOR.MINOR.PATCH and carry a file named Kovox.apk. Nothing is ever
- * installed without the user pressing the update button in the settings menu. Android itself
+ * installed without the user pressing the update button in the settings menu, or turning on
+ * Automatic Updates there. Android itself
  * refuses an update that isn't signed with the same key as the installed copy.
  *
  * Fields are touched on the main thread only (except closed); network work runs on its own
@@ -50,6 +51,7 @@ final class Updater {
     boolean busy;
     volatile boolean closed;
     Release available;
+    boolean auto;       // the install under way was started by Automatic Updates, so failures stay quiet
 
     Updater(ReaderService s) {
         this.s = s;
@@ -63,6 +65,10 @@ final class Updater {
                     + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             busy = false;   // also while Android asks: walking away from that screen must not
                             // leave the setting stuck on "still working"
+            if (auto && status != PackageInstaller.STATUS_SUCCESS) {
+                autoFailed(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1));
+                return;
+            }
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = i.getParcelableExtra(Intent.EXTRA_INTENT);
                 try {
@@ -126,7 +132,7 @@ final class Updater {
             s.speak("Checking for updates");
             check(true);
         } else {
-            install(available);
+            install(available, false);
         }
     }
 
@@ -204,7 +210,36 @@ final class Updater {
         if (asked) {
             s.speak((r.behind > 1 ? "You are " + r.behind + " versions out of date. " : "")
                     + "Version " + r.version + " is available. Double tap again to install");
-        } else if (s.isOn("Update Notifications")) {
+        } else if (autoAllowed(r)) {
+            install(r, true);
+        } else {
+            announce(r);
+        }
+    }
+
+    /** Android can only install without asking from version 12 on. */
+    static boolean autoSupported() {
+        return Build.VERSION.SDK_INT >= 31;
+    }
+
+    boolean autoAllowed(Release r) {
+        return autoSupported() && s.isOn("Automatic Updates")
+                && !r.version.equals(s.prefs.getString("autoFailedVersion", ""));
+    }
+
+    /** Android wanted a confirmation or refused: leave this version to the user, and say so. */
+    void autoFailed(int session) {
+        try {
+            s.getPackageManager().getPackageInstaller().abandonSession(session);
+        } catch (Exception ignored) {
+        }
+        if (available == null) return;
+        s.prefs.edit().putString("autoFailedVersion", available.version).apply();
+        announce(available);
+    }
+
+    void announce(Release r) {
+        if (s.isOn("Update Notifications")) {
             // One notification per version, spoken here because the reader ignores its own app's
             // events. Without permission to notify, saying it once a day is all that's left.
             boolean canNotify = notifications().areNotificationsEnabled();
@@ -297,20 +332,23 @@ final class Updater {
         return best;
     }
 
-    void install(final Release r) {
+    void install(final Release r, final boolean automatic) {
         busy = true;
-        s.speak("Downloading version " + r.version);
+        auto = automatic;
+        if (!automatic) s.speak("Downloading version " + r.version);
+        else if (s.screenIsOn()) s.speakQueued("Updating Kovox to version " + r.version);
         new Thread("reader-update-install") {
             @Override
             public void run() {
                 try {
-                    downloadAndCommit(r);
+                    downloadAndCommit(r, automatic);
                 } catch (Exception e) {
                     Log.w(ReaderService.TAG, "update install", e);
                     onMain(new Runnable() {
                         public void run() {
                             busy = false;
-                            s.speak("Couldn't download the update");
+                            if (automatic) s.prefs.edit().remove("updateCheckedAt").apply();   // retry within the hour
+                            else s.speak("Couldn't download the update");
                         }
                     });
                 }
@@ -319,7 +357,7 @@ final class Updater {
     }
 
     /** Streams the APK straight into an install session, so no copy is left on the phone. */
-    void downloadAndCommit(Release r) throws Exception {
+    void downloadAndCommit(Release r, boolean automatic) throws Exception {
         PackageInstaller pi = s.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(
                 PackageInstaller.SessionParams.MODE_FULL_INSTALL);

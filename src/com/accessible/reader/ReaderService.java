@@ -187,6 +187,7 @@ public class ReaderService extends AccessibilityService {
     SharedPreferences prefs;
     Sounds sounds;
     Updater updater;
+    String updatedQuietly;   // said at the next unlock; null when there is nothing to say
     String ttsEngine;   // null means the device's default engine, not a specific one
     int ttsFailCount;   // consecutive connection failures for the current engine choice
     volatile int ttsGeneration;   // bumped on every startSpeech() call, to ignore stale callbacks
@@ -357,8 +358,17 @@ public class ReaderService extends AccessibilityService {
         String version = updater.installedVersion();
         String lastVersion = prefs.getString("lastVersion", version);
         prefs.edit().putString("lastVersion", version).apply();
-        if (version.equals(lastVersion)) startSpeech();
-        else startSpeech("Kovox updated to version " + version);
+        if (version.equals(lastVersion)) {
+            startSpeech();
+        } else if (screenIsOn()) {
+            startSpeech("Kovox updated to version " + version);
+        } else {
+            // an automatic update, with the phone in a pocket or on a nightstand: come back
+            // silently and say it at the next unlock
+            updatedQuietly = "Kovox updated to version " + version;
+            startSpeech(null);
+        }
+        curtain = prefs.getBoolean("curtain", false);   // applied as the touch layer is attached
         attachOverlayToDisplay(Display.DEFAULT_DISPLAY);
         ((DisplayManager) getSystemService(DISPLAY_SERVICE)).registerDisplayListener(displayListener, main);
         checkDisplays();
@@ -526,6 +536,10 @@ public class ReaderService extends AccessibilityService {
                 sounds.play(sounds.screenChange);
                 markDirty();
                 startVoiceProbe();
+                if (updatedQuietly != null && ttsReady) {
+                    testThenSpeak(updatedQuietly, 6000);
+                    updatedQuietly = null;
+                }
                 return;
             }
             // Deliberately doesn't stopSpeech() here, and queues rather than flushes - locking
@@ -800,7 +814,7 @@ public class ReaderService extends AccessibilityService {
                 // starting under boot contention and simply needs more time, not a fallback (it
                 // worked fine once the device had been up a few minutes). Too short a window
                 // here would mistake "still starting up" for "broken".
-                testThenSpeak(announce, 6000);
+                if (announce != null) testThenSpeak(announce, 6000);
             }
         };
         ttsReady = false;
@@ -2668,6 +2682,7 @@ public class ReaderService extends AccessibilityService {
             case "Auto Scroll Position": return autoScrollPosition;
             case "Touch Typing": return touchTyping;
             case "Screen Curtain": return curtain;
+            case "Automatic Updates": return prefs.getBoolean("autoUpdate", false);
             case "Update Notifications": return prefs.getBoolean("updateNotify", true);
             default: return false;
         }
@@ -2678,6 +2693,9 @@ public class ReaderService extends AccessibilityService {
         switch (name) {
             case "Screen Curtain":
                 setCurtain(!curtain);
+                break;
+            case "Automatic Updates":
+                prefs.edit().putBoolean("autoUpdate", !isOn(name)).apply();
                 break;
             case "Update Notifications":
                 prefs.edit().putBoolean("updateNotify", !isOn(name)).apply();
@@ -3355,7 +3373,12 @@ public class ReaderService extends AccessibilityService {
     /** The screen curtain: blacks the screen out while everything keeps working. */
     void setCurtain(boolean on) {
         curtain = on;
+        prefs.edit().putBoolean("curtain", on).apply();   // so a restart never uncovers the screen
         if (layer != null) layer.setBackgroundColor(on ? 0xFF000000 : 0x00000000);
+    }
+
+    boolean screenIsOn() {
+        return ((PowerManager) getSystemService(Context.POWER_SERVICE)).isInteractive();
     }
 
     void toggleCurtain() {

@@ -40,7 +40,7 @@ Kovox checks this page for a new release about once a day and sends a notificati
 - Double tap Check for updates, and double tap it again to install what it finds
 - Open What's new to hear the changes
 
-Nothing installs until you ask. Speech stops for a moment while Android swaps the app, then Kovox says its new version number. Your settings are kept.
+Nothing installs until you ask, unless you turn on Automatic Updates in the settings menu. It is off by default and needs Android 12 or later. Speech stops for a moment while Android swaps the app, then Kovox says its new version number. Your settings are kept.
 
 ## Build
 
