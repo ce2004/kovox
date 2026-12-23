@@ -1,0 +1,8 @@
+out/
+*.apk
+*.idsig
+
+# The signing key must never be published.
+signing/
+*.jks
+*.keystore

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.accessible.reader">
+
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Normal (auto-granted) permission - needed so the rotor's volume settings can reach the
+         same full 0-100% range a real volume-slider drag can. Confirmed via `adb shell dumpsys
+         audio` that STREAM_ALARM reports "Min: 1 w/o perm:3" - Android enforces a higher, non-zero
+         floor on adjustStreamVolume for Ring/Alarm/Notification specifically for callers that
+         lack this permission, to stop an app from silently zeroing a critical alert stream; with
+         it declared, Reader should reach the stream's real minimum like TalkBack does. -->
+
+
+    <!-- The rotor's "Updates" setting: look at GitHub releases, and install one when asked. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
+    <!-- Guards the install-result receiver on Android versions before 13. -->
+    <permission
+        android:name="com.accessible.reader.INTERNAL"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.accessible.reader.INTERNAL" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="Kovox"
+        android:allowBackup="false"
+        android:directBootAware="true">
+
+        <service
+            android:name=".ReaderService"
+            android:label="Kovox"
+            android:exported="true"
+            android:directBootAware="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/reader_service" />
+        </service>
+    </application>
+</manifest>

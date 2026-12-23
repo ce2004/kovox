@@ -1,0 +1,73 @@
+package com.accessible.reader;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.SoundPool;
+
+/** Short interface sounds, preloaded so they play with no delay. */
+final class Sounds {
+    final SoundPool pool;
+    final int select, screenChange, popup, scroll, empty, emptyNotice, actionsAvailable,
+            keyboardUp, keyboardDown, secureChar, screenOff, notify,
+            tone1, tone2, tone3, rotorLeft, rotorRight, edge, swipe,
+            volumeChange, linkBegin, insertionPoint, containerTouch, interactIn, interactOut,
+            deletionFeedback, didSwitchApp, webPageLoaded, webPageLoading, lockFailed;
+    float volume = 1f;   // kept in sync with ReaderService's speechVolume (Accessibility
+            // Volume), so interface sounds scale the same way speech does rather than always
+            // playing at full volume regardless of that setting
+
+    Sounds(Context c) {
+        pool = new SoundPool.Builder()
+                .setMaxStreams(4)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build())
+                .build();
+        select = pool.load(c, R.raw.select, 1);
+        screenChange = pool.load(c, R.raw.screen_change, 1);
+        popup = pool.load(c, R.raw.popup, 1);
+        scroll = pool.load(c, R.raw.scroll, 1);
+        empty = pool.load(c, R.raw.empty, 1);
+        // VoiceOver's own "unsupported command" sound - played for a toast/snackbar/
+        // announcement/notification that fires with no actual text, so "something happened but
+        // there was nothing to say" is audibly distinguishable from one that had real words.
+        emptyNotice = pool.load(c, R.raw.empty_notice, 1);
+        // VoiceOver's own "actions available" sound - played whenever focus lands on an item
+        // that offers custom actions, alongside the usual move sound/announcement.
+        actionsAvailable = pool.load(c, R.raw.actions_available, 1);
+        keyboardUp = pool.load(c, R.raw.keyboard_up, 1);
+        keyboardDown = pool.load(c, R.raw.keyboard_down, 1);
+        secureChar = pool.load(c, R.raw.secure_char, 1);
+        screenOff = pool.load(c, R.raw.screen_off, 1);
+        notify = pool.load(c, R.raw.notify, 1);
+        tone1 = pool.load(c, R.raw.tone1, 1);
+        tone2 = pool.load(c, R.raw.tone2, 1);
+        tone3 = pool.load(c, R.raw.tone3, 1);
+        rotorLeft = pool.load(c, R.raw.rotor_left, 1);
+        rotorRight = pool.load(c, R.raw.rotor_right, 1);
+        edge = pool.load(c, R.raw.boundary, 1);
+        swipe = pool.load(c, R.raw.swipe, 1);
+        // VoiceOver's own sounds for situations Reader already detects but previously had no
+        // dedicated sound for - each loaded from VoiceOverTouch.app/Sounds.
+        volumeChange = pool.load(c, R.raw.volume, 1);
+        linkBegin = pool.load(c, R.raw.link_begin, 1);
+        insertionPoint = pool.load(c, R.raw.insertion_point, 1);
+        containerTouch = pool.load(c, R.raw.container_touch, 1);
+        interactIn = pool.load(c, R.raw.interact_in, 1);
+        interactOut = pool.load(c, R.raw.interact_out, 1);
+        deletionFeedback = pool.load(c, R.raw.deletion_feedback, 1);
+        didSwitchApp = pool.load(c, R.raw.did_switch_app, 1);
+        webPageLoaded = pool.load(c, R.raw.web_page_loaded, 1);
+        webPageLoading = pool.load(c, R.raw.web_page_loading, 1);
+        lockFailed = pool.load(c, R.raw.lock_failed, 1);
+    }
+
+    void play(int id) {
+        if (id != 0) pool.play(id, volume, volume, 1, 0, 1f);
+    }
+
+    void release() {
+        pool.release();
+    }
+}

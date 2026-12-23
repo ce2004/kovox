@@ -1,0 +1,52 @@
+# Kovox
+
+Kovox is a fast screen reader for Android with its own touch handling and speech. Its gestures work the way VoiceOver's do on an iPhone, including the rotor. It needs Android 7 or later.
+
+## Install
+
+1. On the phone, download Kovox.apk from the latest release on this page and open it. Android will ask you to allow installs from your browser or file manager.
+2. Open Settings, Accessibility, and turn Kovox on. Turn off any other screen reader, since two will talk over each other.
+3. If Android says the setting is restricted, open the app info screen for Kovox, choose More options, then Allow restricted settings, and try again.
+
+## Main gestures
+
+- Touch or drag: hear what is under your finger
+- Flick right or left: next or previous item
+- Double tap: activate
+- Double tap and hold: long press
+- Turn two fingers: change the rotor setting
+- Flick up or down: move by the rotor setting, or change its value
+- Two-finger tap: pause or resume speech
+- Two-finger double tap: answer or end a call, play or pause
+- Two-finger swipe up: read from the top
+- Two-finger swipe down: read from here
+- Two-finger scrub: back
+- Three-finger swipe: scroll
+- Three-finger double tap: speech on or off
+- Three-finger triple tap: screen curtain
+- Four-finger tap: first or last item
+- Slide up from the bottom edge: Home at the second tone, app switcher at the third
+- Slide down from the top edge: notifications at the second tone, quick settings at the third
+
+## Updates
+
+Kovox checks this page for a new release about once a day and tells you when there is one. Turn the rotor to Updates, then:
+
+- Flick down to check for an update, and flick down again to install it
+- Flick up to hear what's new
+
+Nothing installs until you ask. Speech stops for a moment while Android swaps the app, then Kovox says its new version number. Your settings are kept.
+
+## Build
+
+You need Windows, a Microsoft JDK, and the Android SDK build tools and platform. By default build.ps1 looks for the SDK in the android-sdk folder of your user folder, and for the JDK in Program Files\Microsoft or the jdk folder of your user folder.
+
+Run build.ps1. It makes Kovox.apk. If there is no signing key it creates one in the signing folder. A copy signed with your own key can't update from the releases here.
+
+## Release a new version
+
+1. Change the number in the VERSION file.
+2. Commit the changes.
+3. Run release.ps1 with a text file of what's new: `.\release.ps1 -NotesFile notes.txt`
+
+Kovox reads those notes aloud, so write them as plain sentences.
