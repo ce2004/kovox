@@ -342,6 +342,7 @@ public class ReaderService extends AccessibilityService {
         labels = new Labels(createDeviceProtectedStorageContext().getSharedPreferences("labels", MODE_PRIVATE));
         wordPrefs = createDeviceProtectedStorageContext().getSharedPreferences("pronunciations", MODE_PRIVATE);
         loadWords();
+        history.keep(historySize());
         rate = prefs.getFloat("rate", 1.6f);
         pitch = prefs.getFloat("pitch", 1.0f);
         speechVolume = prefs.getFloat("speechVolume", 1.0f);
@@ -1550,7 +1551,27 @@ public class ReaderService extends AccessibilityService {
 
     // ---- speech history ----
 
-    static final String HISTORY = "Speech History";
+    static final String HISTORY = "Speech History", HISTORY_SIZE = "Speech History Size";
+
+    int historySize() {
+        return prefs.getInt("historySize", SpeechHistory.USUAL);
+    }
+
+    private void stepHistorySize(boolean down) {
+        int[] sizes = SpeechHistory.SIZES;
+        int i = 0;
+        while (i < sizes.length - 1 && sizes[i] < historySize()) i++;
+        int to = i + (down ? -1 : 1);
+        if (to < 0 || to >= sizes.length) {
+            boundary();
+            speakOnce(settingValue(HISTORY_SIZE));
+            return;
+        }
+        prefs.edit().putInt("historySize", sizes[to]).apply();
+        history.keep(sizes[to]);
+        historyAt = -1;
+        speakOnce(settingValue(HISTORY_SIZE));
+    }
 
     /** Never keeps typing, on-screen keyboard keys, or what is touched on the lock screen. */
     private void remember(final String text, int mode) {
@@ -1574,7 +1595,7 @@ public class ReaderService extends AccessibilityService {
         int to = historyAt + (down ? -1 : 1);
         if (historyShown.isEmpty() || to < 0 || to >= historyShown.size()) {
             boundary();
-            if (historyShown.isEmpty()) speakOnce("Nothing yet");
+            if (historyShown.isEmpty()) speakOnce(historySize() == 0 ? "Speech history is off" : "Nothing yet");
             return;
         }
         historyAt = to;
@@ -1588,7 +1609,7 @@ public class ReaderService extends AccessibilityService {
             return;
         }
         List<String> all = history.all();
-        if (all.isEmpty()) speakOnce("Nothing to copy yet");
+        if (all.isEmpty()) speakOnce(historySize() == 0 ? "Speech history is off" : "Nothing to copy yet");
         else speakOnce(copy(all.get(0)) ? "Copied. " + all.get(0) : "Couldn't copy that");
     }
 
@@ -3204,6 +3225,9 @@ public class ReaderService extends AccessibilityService {
             case BrailleKeyboard.DELAY:
                 adjustTimingMs("brailleDwellMs", brailleDwellMs(), 100, 200, 3000, down);
                 return;
+            case HISTORY_SIZE:
+                stepHistorySize(down);
+                return;
             case "Check for Updates Every":
                 updater.stepInterval(down);
                 return;
@@ -3379,6 +3403,7 @@ public class ReaderService extends AccessibilityService {
                 }
                 return "Device default";
             case "Check for Updates Every": return updater.intervalText();
+            case HISTORY_SIZE: return historySize() == 0 ? "off" : historySize() + " items";
             case "TTS Voice": return ttsVoiceName == null ? "automatic" : ttsVoiceName;
             case "Accessibility Volume": return a11yPercent() + " percent";
             case "Volume Buttons": return buttonsControl(0);

@@ -1,3 +1,6 @@
+1.17.2
+- Choose how many things speech history keeps, from 10 to 500, or turn it off. It's in settings, under Speech.
+
 1.17.1
 - Tap four times with three fingers to copy the last thing Kovox said. It says what it copied.
 - The three-finger triple tap for the screen curtain now waits a moment, in case a fourth tap is coming.

@@ -47,7 +47,7 @@ In a text field, turn the rotor to Select Characters or Select Words and flick d
 
 ## Speech
 
-- Speech History on the rotor goes back through the last 50 things Kovox said. Double tap copies the one you hear. The list is also under Speech in the settings menu. It stays in memory only, and leaves out typing, keyboard keys and what you touch on the lock screen.
+- Speech History on the rotor goes back through the last things Kovox said, 50 unless you change Speech History Size in the settings menu. Double tap copies the one you hear. The list is also under Speech in the settings menu. It stays in memory only, and leaves out typing, keyboard keys and what you touch on the lock screen.
 - Pronunciations, under Speech in the settings menu, changes how a word is said.
 - Switch Languages reads text in another language with a voice for that language, if your speech engine has one downloaded. Languages are recognised on the phone.
 

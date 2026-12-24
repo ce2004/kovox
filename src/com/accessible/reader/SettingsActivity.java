@@ -381,7 +381,7 @@ public class SettingsActivity extends Activity {
         final ReaderService s = ReaderService.instance;
         if (s == null) return;
         List<String> all = s.history.all();
-        note(all.isEmpty() ? "Nothing yet" : "Newest first. Double tap one to copy it, or use Characters on the rotor to spell it.");
+        note(all.isEmpty() ? (s.historySize() == 0 ? "Speech history is off" : "Nothing yet") : "Newest first. Double tap one to copy it, or use Characters on the rotor to spell it.");
         for (final String text : all) {
             add(new TextView(this), text).setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
@@ -549,6 +549,8 @@ public class SettingsActivity extends Activity {
                 "The voice used by the current speech engine");
         link("Pronunciations", PAGE_WORDS);
         link("Speech history", PAGE_HISTORY);
+        row(ReaderService.HISTORY_SIZE,
+                "How many things Kovox said to keep, up to 500. When off, nothing is kept, and four taps with three fingers has nothing to copy");
         toggle(ReaderService.LANGUAGES,
                 "Reads text in another language with a voice for it, if your speech engine has one downloaded");
         toggle("Audio Ducking",
