@@ -51,6 +51,17 @@ In a text field, turn the rotor to Select Characters or Select Words and flick d
 - Pronunciations, under Speech in the settings menu, changes how a word is said.
 - Switch Languages reads text in another language with a voice for that language, if your speech engine has one downloaded. Languages are recognised on the phone.
 
+## Making it yours
+
+The settings menu also has:
+
+- What Kovox says: item types, hints, punctuation, capital letters, phonetic letters, numbers, emoji, position in lists and actions
+- Typing: what is spoken as you type and delete, and when password characters are spoken. At first that is only with headphones
+- Notifications and alerts: when notifications are read, how much of them, and apps that are never read
+- Gestures: Change gestures sets what each tap and swipe with two, three or four fingers does. One-finger gestures and the rotor always stay the same
+- Sound and vibration: which sounds play, how loud they are, and how strong vibration is
+- More: save your settings, labels and pronunciations to a file, and load them on another phone
+
 ## Volume
 
 Kovox has its own volume, separate from media, on Android 8 or later. The volume buttons change media. Hold one finger on the screen to change Kovox's volume instead, or two fingers for the ringer. All three can be changed under Audio in the settings menu, where you can also combine media and accessibility volume so they move together.

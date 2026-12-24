@@ -715,7 +715,7 @@ final class BrailleKeyboard {
             allApps = new ArrayList<>();
             for (ReaderService.Item it : s.screenItems()) {
                 AppSearch.App a = new AppSearch.App();
-                a.name = it.label;
+                a.name = SpeechText.clean(it.label);
                 a.item = it;
                 allApps.add(a);
             }
@@ -926,7 +926,7 @@ final class BrailleKeyboard {
             }
             if (r.unknown) sound(s.sounds.brailleError);
             if (!chars) return;
-            if (secret()) s.sounds.play(s.sounds.secureChar);
+            if (secret() && !s.passwordsSpoken()) s.sounds.play(s.sounds.secureChar);
             else if (written.length() > was.length() && written.startsWith(was)) {
                 sayTyped(written.substring(was.length()));
             } else say(Braille.name(cell, false));
@@ -937,7 +937,7 @@ final class BrailleKeyboard {
     }
 
     private void sayTyped(String text) {
-        if (secret()) s.sounds.play(s.sounds.secureChar);
+        if (secret() && !s.passwordsSpoken()) s.sounds.play(s.sounds.secureChar);
         else say(ReaderService.spellIfShort(text));
     }
 
@@ -1060,7 +1060,7 @@ final class BrailleKeyboard {
     }
 
     private void sayDeleted(String text) {
-        if (secret()) s.sounds.play(s.sounds.secureChar);
+        if (secret() && !s.passwordsSpoken()) s.sounds.play(s.sounds.secureChar);
         else say(ReaderService.spellIfShort(text.trim().isEmpty() ? text : text.trim()) + " deleted");
     }
 

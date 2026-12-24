@@ -1,3 +1,15 @@
+1.18.0
+- 23 new settings. Everything works as before until you change it, apart from passwords, below.
+- What Kovox says: item types before or after the name or not at all, hints, punctuation, capital letters, phonetic letters, numbers digit by digit, emoji, position in lists, and actions available.
+- Typing: echo characters, words, both or nothing, and choose if deleted text is spoken.
+- Password characters are now spoken only with headphones on. You can change that to always or never. You still hear the key under your finger.
+- Notifications: always, only when unlocked, or never, how much is read, and quiet apps that are never read. Charging, battery and screen off can be silent too.
+- Sounds can be switched off by group and have their own volume. Vibration can be off, light, medium or strong.
+- Audio ducking can pause other sound instead of turning it down.
+- Change gestures, in settings under Gestures. Choose what every tap and swipe with two, three or four fingers does. Four-finger swipes are new, and do nothing until you set them.
+- Save settings to a file and load them on another phone, in settings under More. It includes your labels and pronunciations.
+- Typing with keyboards that suggest words says only the new letter, not the whole word again.
+
 1.17.2
 - Choose how many things speech history keeps, from 10 to 500, or turn it off. It's in settings, under Speech.
 

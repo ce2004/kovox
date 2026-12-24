@@ -1,6 +1,5 @@
 package com.accessible.reader;
 
-import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 
@@ -13,12 +12,33 @@ final class Sounds {
             volumeChange, linkBegin, insertionPoint, containerTouch, interactIn, interactOut,
             deletionFeedback, didSwitchApp, webPageLoaded, webPageLoading, lockFailed,
             brailleOpen, brailleClose, brailleStep, brailleReady, brailleCell, brailleSpace, brailleDelete,
-            brailleLine, brailleSend, brailleError, brailleOn, brailleOff;
+            brailleLine, brailleSend, brailleError, brailleOn, brailleOff, capital;
     float volume = 1f;   // kept in sync with ReaderService's speechVolume (Accessibility
             // Volume), so interface sounds scale the same way speech does rather than always
             // playing at full volume regardless of that setting
 
-    Sounds(Context c) {
+    /** Groups that can be switched off: name, saved as, and what the menu says. */
+    static final String[][] GROUPS = {
+            {"Moving Sounds", "sounds:moving", "Moving between items, empty space, edges and groups"},
+            {"Item Sounds", "sounds:items", "Links, and items with actions"},
+            {"Activating Sounds", "sounds:select", "Double tapping something"},
+            {"Screen Change Sounds", "sounds:screens", "New screens, switching apps, pop-ups, the keyboard and the screen turning off"},
+            {"Scrolling Sounds", "sounds:scroll", "Scrolling with a gesture"},
+            {"Typing Sounds", "sounds:typing", "Deleting, moving the cursor and typing passwords"},
+            {"Notification Sounds", "sounds:notify", "Kovox's own sound for notifications"},
+            {"Volume Sounds", "sounds:volume", "Changing any volume"},
+            {"Edge Slide Sounds", "sounds:edges", "Sliding from the top or bottom edge for home, notifications and so on"},
+    };
+    private final ReaderService s;
+    private final android.util.SparseArray<String> groups = new android.util.SparseArray<>();
+    volatile float level = 1f;   // the Sound Volume setting, on top of volume
+
+    private void group(int which, int... ids) {
+        for (int id : ids) groups.put(id, GROUPS[which][0]);
+    }
+
+    Sounds(ReaderService c) {
+        s = c;
         pool = new SoundPool.Builder()
                 .setMaxStreams(6)
                 .setAudioAttributes(new AudioAttributes.Builder()
@@ -76,10 +96,22 @@ final class Sounds {
         brailleError = pool.load(c, R.raw.braille_error, 1);
         brailleOn = pool.load(c, R.raw.braille_on, 1);
         brailleOff = pool.load(c, R.raw.braille_off, 1);
+        capital = pool.load(c, R.raw.capital, 1);
+        group(0, swipe, empty, edge, containerTouch, interactIn, interactOut);
+        group(1, linkBegin, actionsAvailable);
+        group(2, select);
+        group(3, screenChange, popup, didSwitchApp, webPageLoaded, webPageLoading, screenOff, keyboardUp, keyboardDown, lockFailed);
+        group(4, scroll);
+        group(5, insertionPoint, deletionFeedback, secureChar);
+        group(6, notify, emptyNotice);
+        group(7, volumeChange);
+        group(8, tone1, tone2, tone3);
     }
 
     void play(int id) {
-        if (id != 0) pool.play(id, volume, volume, 1, 0, 1f);
+        String group = groups.get(id);
+        if (id == 0 || (group != null && !s.isOn(group))) return;
+        pool.play(id, volume * level, volume * level, 1, 0, 1f);
     }
 
     void release() {

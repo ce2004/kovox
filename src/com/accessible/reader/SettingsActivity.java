@@ -31,7 +31,8 @@ public class SettingsActivity extends Activity {
     static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2,
             PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4, PAGE_FEEDBACK = 5, PAGE_WRITE = 6,
             PAGE_BRAILLE = 7, PAGE_CHOOSER = 8, PAGE_LABEL = 9, PAGE_LABELS = 10, PAGE_WORDS = 11,
-            PAGE_WORD = 12, PAGE_HISTORY = 13, PAGE_PRACTICE = 14;
+            PAGE_WORD = 12, PAGE_HISTORY = 13, PAGE_PRACTICE = 14, PAGE_SOUNDS = 15,
+            PAGE_QUIET = 16, PAGE_GESTURES = 17;
     static final String EXTRA_APP = "app", EXTRA_KEY = "key";   // for PAGE_LABEL and PAGE_WORD
     static final String EXTRA_RETURN = "return";   // opened from another app, to go back to it
     static final String EXTRA_TYPE = "type";   // for PAGE_WRITE: feedback, bug or other
@@ -61,6 +62,9 @@ public class SettingsActivity extends Activity {
                 : page == PAGE_WORDS ? "Pronunciations"
                 : page == PAGE_WORD ? "Pronunciation"
                 : page == PAGE_HISTORY ? "Speech history"
+                : page == PAGE_SOUNDS ? "Sounds"
+                : page == PAGE_QUIET ? "Quiet apps"
+                : page == PAGE_GESTURES ? "Change gestures"
                 : page == PAGE_PRACTICE ? "Practice gestures"
                 : page == PAGE_WRITE ? typeName(getIntent().getStringExtra(EXTRA_TYPE)) : "Kovox settings");
         LinearLayout screen = new LinearLayout(this);
@@ -87,6 +91,9 @@ public class SettingsActivity extends Activity {
         else if (page == PAGE_LABEL) buildLabel();
         else if (page == PAGE_WORD) buildWord();
         else if (page == PAGE_HISTORY) buildHistory();
+        else if (page == PAGE_SOUNDS) for (String[] g : Sounds.GROUPS) toggle(g[0], g[2]);
+        else if (page == PAGE_QUIET) buildQuiet();
+        else if (page == PAGE_GESTURES) buildGestures();
         else if (page == PAGE_PRACTICE) note("Try any gesture and Kovox says what it does, without doing it. To finish, scrub left and right with two fingers, twice in a row.");
         else if (page == PAGE_WRITE) buildWrite(getIntent().getStringExtra(EXTRA_TYPE));
         else if (page == PAGE_SETTINGS) buildSettings();   // onStart builds the rotor pages
@@ -250,10 +257,10 @@ public class SettingsActivity extends Activity {
         list.removeAllViews();
         showing.clear();
         for (int score = 0; score < AppMatch.NONE; score++) {   // best matches first, then screen order
-            for (ReaderService.Item it : all) if (AppMatch.score(it.label, typed) == score) showing.add(it);
+            for (ReaderService.Item it : all) if (AppMatch.score(SpeechText.clean(it.label), typed) == score) showing.add(it);
         }
         for (final ReaderService.Item it : showing) {
-            add(new TextView(this), it.label).setOnClickListener(new View.OnClickListener() {
+            add(new TextView(this), SpeechText.clean(it.label)).setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     pick(it);
                 }
@@ -367,6 +374,115 @@ public class SettingsActivity extends Activity {
                 finish();
             }
         });
+    }
+
+    // ---- quiet apps ----
+
+    void buildQuiet() {
+        note("Kovox says nothing for notifications from apps that are on in this list. Your phone may still play its own sound.");
+        final ReaderService s = ReaderService.instance;
+        if (s == null) return;
+        // reading every app's name takes a moment, and gestures share this thread
+        new Thread("reader-quiet-apps") {
+            @Override
+            public void run() {
+                final java.util.LinkedHashMap<String, String> apps = new java.util.LinkedHashMap<>();
+                synchronized (s.notifiers) {
+                    for (String p : s.notifiers) apps.put(p, null);   // the likeliest ones first
+                }
+                for (String p : s.prefs.getAll().keySet()) {
+                    if (p.startsWith(ReaderService.QUIET) && s.isOn(p)) apps.put(p.substring(ReaderService.QUIET.length()), null);
+                }
+                for (String p : new ArrayList<>(apps.keySet())) apps.put(p, s.appName(p));
+                for (AppSearch.App a : AppSearch.all(s)) {
+                    if (!apps.containsKey(a.component.getPackageName())) apps.put(a.component.getPackageName(), a.name);
+                }
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (isFinishing()) return;
+                        for (java.util.Map.Entry<String, String> a : apps.entrySet()) {
+                            if (!a.getValue().isEmpty()) toggle(ReaderService.QUIET + a.getKey(), a.getValue(), "");
+                        }
+                        refresh();
+                    }
+                });
+            }
+        }.start();
+    }
+
+    // ---- gestures ----
+
+    void buildGestures() {
+        note("Flick up or down on a gesture to choose what it does. One-finger gestures and the rotor always stay the same.");
+        for (String[] g : Gestures.ALL) row(Gestures.SETTING + g[0], g[0], "");
+        button("Reset gestures", new View.OnClickListener() {
+            public void onClick(View v) {
+                ReaderService s = ReaderService.instance;
+                if (s == null) return;
+                android.content.SharedPreferences.Editor e = s.prefs.edit();
+                for (String[] g : Gestures.ALL) e.remove(Gestures.SETTING + g[0]);
+                e.apply();
+                refresh();
+                s.speak("Gestures back to normal");
+            }
+        });
+    }
+
+    // ---- backup ----
+
+    static final int SAVE_FILE = 2, LOAD_FILE = 3;
+
+    void pickFile(boolean saving) {
+        Intent i = new Intent(saving ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType(saving ? "application/json" : "*/*");
+        if (saving) i.putExtra(Intent.EXTRA_TITLE, "Kovox settings.json");
+        try {
+            startActivityForResult(i, saving ? SAVE_FILE : LOAD_FILE);
+        } catch (Exception e) {
+            say("This phone has no file picker");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(final int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        final ReaderService s = ReaderService.instance;
+        final android.net.Uri file = data == null ? null : data.getData();
+        if ((request != SAVE_FILE && request != LOAD_FILE) || result != RESULT_OK || file == null || s == null) return;
+        new Thread("reader-backup") {   // the file can be on a slow online drive
+            @Override
+            public void run() {
+                try {
+                    if (request == SAVE_FILE) {
+                        try (java.io.OutputStream out = getContentResolver().openOutputStream(file, "w")) {
+                            out.write(Backup.save(s).getBytes("UTF-8"));
+                        }
+                        s.speakQueued("Settings saved");
+                        return;
+                    }
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    try (java.io.InputStream in = getContentResolver().openInputStream(file)) {
+                        byte[] buf = new byte[8192];
+                        for (int n; (n = in.read(buf)) > 0; ) {
+                            b.write(buf, 0, n);
+                            if (b.size() > Backup.MAX_BYTES) throw new IOException("too big");
+                        }
+                    }
+                    final String done = Backup.load(s, b.toString("UTF-8"));
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            s.settingsLoaded(done);
+                            refresh();
+                        }
+                    });
+                } catch (org.json.JSONException e) {
+                    s.speakQueued("That isn't a Kovox settings file");
+                } catch (Exception e) {
+                    android.util.Log.w(ReaderService.TAG, "backup", e);
+                    s.speakQueued(request == SAVE_FILE ? "Couldn't save the file" : "Couldn't read that file");
+                }
+            }
+        }.start();
     }
 
     // ---- speech history ----
@@ -555,8 +671,36 @@ public class SettingsActivity extends Activity {
                 "Reads text in another language with a voice for it, if your speech engine has one downloaded");
         toggle("Audio Ducking",
                 "Turns other sound down while Kovox is talking");
+        row(Options.DUCKING,
+                "Pausing works better for books and podcasts. Android decides how far other sound is turned down");
+        heading("What Kovox says");
+        row(Options.TYPES,
+                "Where words like button, link and heading go");
+        toggle(ReaderService.HINTS,
+                "Says what you can do with an item if you stay on it, such as double tap to activate");
+        row(Options.PUNCTUATION,
+                "Some names symbols such as star and slash. All also names commas, periods and the rest");
+        row(Options.CAPITALS,
+                "How a capital letter is marked when you type it or read by character");
+        toggle(ReaderService.PHONETIC,
+                "Stay on a letter to hear its word, such as bravo for B");
+        row(Options.NUMBERS,
+                "Digit by digit reads 1234 as 1 2 3 4. Times are not split up");
+        toggle(ReaderService.EMOJI,
+                "When off, emoji are skipped unless there is nothing else to read");
+        toggle(ReaderService.LIST_POSITION,
+                "Says where an item is in its list, such as 3 of 12, if the app tells Kovox");
+        row(Options.ACTIONS,
+                "What happens on an item that has extra actions");
         toggle("Auto Scroll Position",
                 "Says which rows are showing after you scroll a list");
+        heading("Typing");
+        row(Options.ECHO,
+                "What is spoken as you type on the keyboard. Braille has its own setting");
+        row(Options.DELETED,
+                "What happens when you delete text");
+        row(Options.PASSWORDS,
+                "Characters typed in password fields. Bluetooth speakers count as headphones. You always hear the key under your finger");
         toggle("Touch Typing",
                 "On the keyboard, lifting your finger types the key, with no double tap");
         heading("Braille screen input");
@@ -593,6 +737,24 @@ public class SettingsActivity extends Activity {
                 "Plays sounds for opening, calibrating, typing, deleting and sending");
         toggle(BrailleKeyboard.VIBRATION,
                 "Vibrates for each letter and gesture");
+        heading("Notifications and alerts");
+        row(Options.NOTIFICATIONS,
+                "When Kovox reads new notifications aloud. Its notification sound still plays");
+        row(Options.DETAIL,
+                "How much of a notification is read");
+        link("Quiet apps", PAGE_QUIET);
+        toggle(ReaderService.CHARGING,
+                "Says when you plug in, unplug, or battery saver turns on or off");
+        toggle(ReaderService.SCREEN_OFF,
+                "When off, only the sound plays");
+        heading("Gestures");
+        link("Change gestures", PAGE_GESTURES);
+        heading("Sound and vibration");
+        link("Sounds", PAGE_SOUNDS);
+        row(ReaderService.SOUND_VOLUME,
+                "How loud Kovox's sounds are next to its speech");
+        row(Options.VIBRATION,
+                "How strongly Kovox vibrates. Some phones can't tell light from medium");
         heading("Audio");
         row("Volume Buttons",
                 "What the buttons on your phone change. During a call they change call volume");
@@ -616,6 +778,16 @@ public class SettingsActivity extends Activity {
                 "The other person during a call");
         heading("More");
         link("Your labels", PAGE_LABELS);
+        button("Save settings to a file", new View.OnClickListener() {
+            public void onClick(View v) {
+                pickFile(true);
+            }
+        });
+        button("Load settings from a file", new View.OnClickListener() {
+            public void onClick(View v) {
+                pickFile(false);
+            }
+        });
         link("Advanced settings", PAGE_ADVANCED);
     }
 
