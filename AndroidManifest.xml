@@ -43,6 +43,7 @@
     <application
         android:label="Kovox"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:directBootAware="true">
 
         <activity

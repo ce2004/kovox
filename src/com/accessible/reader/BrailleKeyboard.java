@@ -193,7 +193,7 @@ final class BrailleKeyboard {
     /** On the home screen, and not in a text field there such as the launcher's own search. */
     boolean canOpenApps() {
         ReaderService.Item c = s.current;
-        if (!s.isOn(APPS) || s.keyboardShown || (c != null && c.editable)) return false;
+        if (!s.isOn(APPS) || s.isKeyguardLocked() || s.keyboardShown || (c != null && c.editable)) return false;
         try {
             AccessibilityNodeInfo n = c != null ? c.node : s.getRootInActiveWindow();
             return n != null && AppSearch.isHome(s, n.getPackageName());

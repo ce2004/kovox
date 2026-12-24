@@ -36,6 +36,10 @@ import java.net.URL;
 final class Updater {
     static final String RELEASES = "https://api.github.com/repos/ce2004/kovox/releases?per_page=100";
     static final String APK_NAME = "Kovox.apk";
+    /** The only place an update is ever downloaded from. */
+    static final String DOWNLOADS = "https://github.com/ce2004/kovox/releases/download/";
+    static final int MAX_LIST = 8 << 20;        // more than this isn't a release list
+    static final long MAX_APK = 200L << 20;
     static final String ACTION_STATUS = "com.accessible.reader.INSTALL_STATUS";
     static final long FIRST_CHECK_MS = 60_000;
     static final long POLL_MS = 60_000;
@@ -375,7 +379,10 @@ final class Updater {
             ByteArrayOutputStream b = new ByteArrayOutputStream();
             try (InputStream in = c.getInputStream()) {
                 byte[] buf = new byte[8192];
-                for (int n; (n = in.read(buf)) > 0; ) b.write(buf, 0, n);
+                for (int n; (n = in.read(buf)) > 0; ) {
+                    b.write(buf, 0, n);
+                    if (b.size() > MAX_LIST) throw new IOException("release list too big");
+                }
             }
             return newest(new JSONArray(b.toString("UTF-8")), installed);
         } finally {
@@ -399,8 +406,11 @@ final class Updater {
             for (int k = 0; k < assets.length(); k++) {
                 JSONObject a = assets.getJSONObject(k);
                 if (!APK_NAME.equals(a.getString("name"))) continue;
-                r.url = a.getString("browser_download_url");
-                r.size = a.getLong("size");
+                String url = a.getString("browser_download_url");
+                long size = a.getLong("size");
+                if (!url.startsWith(DOWNLOADS) || size <= 0 || size > MAX_APK) continue;
+                r.url = url;
+                r.size = size;
             }
             if (r.url == null) continue;
             behind++;
@@ -459,8 +469,9 @@ final class Updater {
                      OutputStream out = session.openWrite(APK_NAME, 0, r.size)) {
                     byte[] buf = new byte[65536];
                     for (int n; (n = in.read(buf)) > 0; ) {
-                        out.write(buf, 0, n);
                         total += n;
+                        if (total > r.size) throw new IOException("bigger than it should be");
+                        out.write(buf, 0, n);
                     }
                     session.fsync(out);
                 }

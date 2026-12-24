@@ -1,3 +1,8 @@
+1.16.1
+- Kovox no longer puts anything it reads or speaks in the phone's system log.
+- Stricter checks on where updates come from and how big they are. Kovox only uses encrypted connections.
+- Apps can't be opened in braille while the phone is locked.
+
 1.16.0
 - Recalibrate braille at any time while typing. Press dots 4, 5 and 6, then 1, 2 and 3 again.
 - Braille now uses the motion sensor to tell whether the screen is facing away or flat on a table, and says which when it opens.

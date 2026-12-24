@@ -1294,9 +1294,9 @@ public class ReaderService extends AccessibilityService {
     static final int LOG_PREVIEW_MAX = 80;  // diagnostic logs truncate long labels (e.g. an
             // app that packs a huge live-updating sensor dump into one node's text) so writing
             // the log itself doesn't become the bottleneck; this never affects what gets spoken
+    /** Only the length: what is on screen or spoken is private, and logs end up in bug reports. */
     static String logPreview(String s) {
-        if (s == null) return "null";
-        return s.length() <= LOG_PREVIEW_MAX ? s : s.substring(0, LOG_PREVIEW_MAX) + "…(" + s.length() + " chars)";
+        return s == null ? "null" : "(" + s.length() + " chars)";
     }
 
     // Confirmed live (2026-11-30): a queued announcement (speakQueued - a notification, battery
