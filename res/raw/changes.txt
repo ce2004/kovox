@@ -1,3 +1,7 @@
+1.17.1
+- Tap four times with three fingers to copy the last thing Kovox said. It says what it copied.
+- The three-finger triple tap for the screen curtain now waits a moment, in case a fourth tap is coming.
+
 1.17.0
 - Item chooser. Tap three times with two fingers, type part of a name, and double tap a match to go straight to it.
 - Find things on the screen in braille too. Double tap with a finger at each side of the screen, anywhere outside a text field, type part of a name, and swipe right with two fingers.

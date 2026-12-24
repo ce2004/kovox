@@ -79,6 +79,7 @@ import java.util.Set;
  *   three-finger tap        speak position information
  *   three-finger double tap speech on or off
  *   three-finger triple tap screen curtain on or off
+ *   three-finger quadruple tap  copy the last thing spoken
  *   four-finger tap         first item (top half) / last item (bottom half)
  *   slide up from bottom    touching the edge plays tone 1; lift at tone 2: Home; tone 3: app switcher
  *   slide down from top     touching the edge plays tone 1; lift at tone 2: notifications; tone 3: quick settings
@@ -1581,6 +1582,16 @@ public class ReaderService extends AccessibilityService {
         speakOnce(historyShown.get(to));
     }
 
+    void copyLastSpoken() {
+        if (isKeyguardLocked()) {
+            speakOnce("Unlock to copy speech");
+            return;
+        }
+        List<String> all = history.all();
+        if (all.isEmpty()) speakOnce("Nothing to copy yet");
+        else speakOnce(copy(all.get(0)) ? "Copied. " + all.get(0) : "Couldn't copy that");
+    }
+
     boolean copy(String text) {
         try {
             ((android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
@@ -2549,7 +2560,7 @@ public class ReaderService extends AccessibilityService {
             tapUpAt = now;
             tapX = x;
             tapY = y;
-            int max = n == 4 ? 1 : 3;   // one, two and three fingers all count up to a triple tap
+            int max = n == 4 ? 1 : n == 3 ? 4 : 3;   // three fingers go up to four taps, one and two to three
             if (tapCount >= max) {
                 resolveTaps.run();
             } else {
@@ -2576,7 +2587,8 @@ public class ReaderService extends AccessibilityService {
                     {"Three-finger double tap", "Turns speech off or on"},
                     {"Three-finger triple tap", "Turns the screen curtain on or off"},
             };
-            if (fingers == 4) practice("Four-finger tap", "Goes to the first item from the top half of the screen, or the last from the bottom half");
+            if (fingers == 3 && count >= 4) practice("Three-finger quadruple tap", "Copies the last thing Kovox said");
+            else if (fingers == 4) practice("Four-finger tap", "Goes to the first item from the top half of the screen, or the last from the bottom half");
             else if (fingers < 4) practice(taps[(fingers - 1) * 3 + Math.min(count, 3) - 1][0], taps[(fingers - 1) * 3 + Math.min(count, 3) - 1][1]);
             return;
         }
@@ -2607,9 +2619,11 @@ public class ReaderService extends AccessibilityService {
                 } else if (count == 2) {
                     Log.i(TAG, "diag -> toggleMute");
                     toggleMute();
-                } else {
+                } else if (count == 3) {
                     Log.i(TAG, "diag -> toggleCurtain");
                     toggleCurtain();
+                } else {
+                    copyLastSpoken();
                 }
                 break;
             case 4: {
