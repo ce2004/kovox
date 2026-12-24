@@ -1,3 +1,15 @@
+1.17.0
+- Item chooser. Tap three times with two fingers, type part of a name, and double tap a match to go straight to it.
+- Find things on the screen in braille too. Double tap with a finger at each side of the screen, anywhere outside a text field, type part of a name, and swipe right with two fingers.
+- Select, copy, cut and paste in text fields. The rotor has Select Characters, Select Words and Edit. Flick up or down on Edit to choose, then double tap.
+- Speech history is on the rotor. Flick up to go back through what Kovox said, and double tap to copy it. The full list is in settings, under Speech. It is never saved, and it leaves out typing and keyboard keys.
+- Name buttons that have no label. Move to one, then double tap with two fingers and hold.
+- Pronunciations, in settings under Speech, fixes words your voice says wrong.
+- Practice gestures, at the top of settings, says what each gesture does without doing it.
+- Text in another language is read by a voice for that language, if your speech engine has one downloaded. You can turn this off in settings, under Speech.
+- Read all no longer stops after a very long piece of text.
+- Removed an old troubleshooting file that could hold notification text. Other apps could not read it.
+
 1.16.1
 - Kovox no longer puts anything it reads or speaks in the phone's system log.
 - Stricter checks on where updates come from and how big they are. Kovox only uses encrypted connections.

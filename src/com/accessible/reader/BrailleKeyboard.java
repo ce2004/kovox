@@ -33,7 +33,7 @@ final class BrailleKeyboard {
             SOUNDS = "Braille Sounds", VIBRATION = "Braille Vibration",
             HINTS = "Braille Spoken Instructions", CONFIRM = "Confirm Before Sending",
             CLOSE_AFTER = "Close After Sending", DELAY = "Braille Opening Delay",
-            APPS = "Open Apps from the Home Screen";
+            APPS = "Open Apps from the Home Screen", FIND = "Find Items in Braille";
     static final String ROTOR = "Braille Screen Input";   // its name on the rotor
 
     /** Settings with several choices: name, saved as, then the choices. The first is the default. */
@@ -70,6 +70,7 @@ final class BrailleKeyboard {
             case VIBRATION: return new String[]{"brailleVibration", "on"};
             case HINTS: return new String[]{"brailleHints", "on"};
             case CONFIRM: return new String[]{"brailleConfirm", ""};
+            case FIND: return new String[]{"brailleFind", "on"};
             case APPS: return new String[]{"brailleApps", "on"};
             case CLOSE_AFTER: return new String[]{"brailleCloseAfter", ""};
             default: return null;
@@ -161,6 +162,7 @@ final class BrailleKeyboard {
                 if (tries == 0 && canOpenApps()) {
                     s.main.post(new Runnable() {
                         public void run() {
+                            items = false;
                             begin(fromRotor, true);
                         }
                     });
@@ -172,6 +174,15 @@ final class BrailleKeyboard {
                     s.main.post(new Runnable() {
                         public void run() {
                             begin(fromRotor, false);
+                        }
+                    });
+                    return;
+                }
+                if (tries == 0 && s.isOn(FIND) && (c == null || !c.editable)) {
+                    s.main.post(new Runnable() {
+                        public void run() {
+                            items = true;
+                            begin(fromRotor, true);
                         }
                     });
                     return;
@@ -240,7 +251,7 @@ final class BrailleKeyboard {
             }
             layout = layouts[pose()];
         }
-        String mode = (forApps ? "Open an app. " : "") + (pose() == 0 ? "" : poseName() + ". ")
+        String mode = (!forApps ? "" : items ? "Find an item. " : "Open an app. ") + (pose() == 0 ? "" : poseName() + ". ")
                 + (contracted ? "Contracted braille" : "Uncontracted braille");
         if (layout == null && rightHand == null) mode += s.isOn(HINTS)
                 ? ". Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close" : ". Calibrate";
@@ -692,14 +703,23 @@ final class BrailleKeyboard {
 
     // ---- opening apps from the home screen, all on the worker thread ----
 
-    private volatile boolean apps;   // finding an app, not typing into a field
+    private volatile boolean apps;   // finding an app or an item, not typing into a field
+    private volatile boolean items;  // and it is an item on the screen
     private List<AppSearch.App> allApps = new ArrayList<>(), found = new ArrayList<>();
     private int at;                  // which of the found ones is chosen
     private final ArrayList<int[]> words = new ArrayList<>();   // finished ones, before cells
 
     private void startApps() {
         words.clear();
-        allApps = AppSearch.all(s);
+        if (items) {
+            allApps = new ArrayList<>();
+            for (ReaderService.Item it : s.screenItems()) {
+                AppSearch.App a = new AppSearch.App();
+                a.name = it.label;
+                a.item = it;
+                allApps.add(a);
+            }
+        } else allApps = AppSearch.all(s);
         found = allApps;
         at = -1;
     }
@@ -733,8 +753,12 @@ final class BrailleKeyboard {
         at = nothingTyped || found.isEmpty() ? -1 : 0;
         String say = first.isEmpty() ? "" : first + ". ";
         if (nothingTyped) say(say + "Nothing typed");
-        else if (found.isEmpty()) problem(say + "No apps found");
+        else if (found.isEmpty()) problem(say + noneFound());
         else say(say + chosen());
+    }
+
+    private String noneFound() {
+        return items ? "Nothing found" : "No apps found";
     }
 
     private String chosen() {
@@ -750,7 +774,7 @@ final class BrailleKeyboard {
             case "cursor to start":
             case "cursor to end": {
                 if (found.isEmpty()) {
-                    problem("No apps found");
+                    problem(noneFound());
                     return;
                 }
                 int n = found.size();
@@ -766,19 +790,20 @@ final class BrailleKeyboard {
             case "new line":
             case "send": {
                 if (at < 0 || at >= found.size()) {
-                    problem("Type part of an app's name first");
+                    problem("Type part of " + (items ? "its" : "an app's") + " name first");
                     return;
                 }
                 final AppSearch.App a = found.get(at);
-                if (!AppSearch.open(s, a)) {
+                if (a.item == null && !AppSearch.open(s, a)) {
                     problem("Couldn't open " + a.name);
                     return;
                 }
                 sound(s.sounds.brailleSend);
-                say("Opening " + a.name);
+                if (a.item == null) say("Opening " + a.name);
                 s.main.post(new Runnable() {
                     public void run() {
                         close(false);
+                        if (a.item != null) s.choose(a.item, false);
                     }
                 });
                 return;

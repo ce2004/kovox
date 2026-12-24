@@ -19,6 +19,8 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 - Double tap a text field you are typing in: jump the cursor to the start, and again to the end
 - Two-finger tap: pause or resume speech
 - Two-finger double tap: answer or end a call, play or pause
+- Two-finger triple tap: item chooser. Type part of a name to jump to anything on the screen
+- Two-finger double tap and hold: name a button that has no label
 - Two-finger double tap with one finger at each side of the screen: braille screen input
 - Two-finger swipe up: read from the top
 - Two-finger swipe down: read from here
@@ -34,7 +36,19 @@ Kovox is a fast screen reader for Android with its own touch handling and speech
 
 Turn the rotor to Settings, its last choice, and stay there for a second. From the first choice that is one turn left. A menu opens with a Back button, what's new, updates, and every setting with a short description. Flick up or down on a setting to change it, or double tap a switch. Back stays at the top of the screen and closes the menu. The timing of taps and holds is under Advanced settings.
 
-The rotor starts with Characters, Words, Braille Screen Input (in a text field or on the home screen), Headings, Links, Speaking Rate, Pitch, TTS Engine, TTS Voice and Audio Ducking. Under Rotor, Configure rotor chooses what is on the rotor and in what order. The same heading has the rotor's sounds, vibration, how far to turn, and what it says.
+The rotor starts with Characters, Words, Braille Screen Input (in a text field or on the home screen), Headings, Links, Speaking Rate, Pitch, TTS Engine, TTS Voice, Audio Ducking and Speech History. In a text field it also has Select Characters, Select Words and Edit. Under Rotor, Configure rotor chooses what is on the rotor and in what order. The same heading has the rotor's sounds, vibration, how far to turn, and what it says.
+
+Practice gestures, near the top of the menu, says what each gesture does without doing it. Scrub with two fingers twice in a row to finish.
+
+## Editing text
+
+In a text field, turn the rotor to Select Characters or Select Words and flick down to select forward, or up to select back. Then turn to Edit, flick to Copy, Cut, Paste, Select all or Select word, and double tap.
+
+## Speech
+
+- Speech History on the rotor goes back through the last 50 things Kovox said. Double tap copies the one you hear. The list is also under Speech in the settings menu. It stays in memory only, and leaves out typing, keyboard keys and what you touch on the lock screen.
+- Pronunciations, under Speech in the settings menu, changes how a word is said.
+- Switch Languages reads text in another language with a voice for that language, if your speech engine has one downloaded. Languages are recognised on the phone.
 
 ## Volume
 
@@ -53,6 +67,8 @@ Move to a text field and turn the rotor to Braille Screen Input. It opens after 
 - Three-finger swipe up: calibrate again
 
 On the home screen, with any launcher, the same thing opens apps. Type part of an app's name, swipe up or down through the matches, and swipe right with two fingers to open the one you hear.
+
+Anywhere else, double tap with a finger at each side to find something on the screen the same way. Swiping right with two fingers moves to it.
 
 To recalibrate while typing, press dots 4, 5 and 6 and then 1, 2 and 3 again. Kovox uses the motion sensor to tell whether the screen is facing away or the phone is flat, and says so if you pick it up or put it down. Each way keeps its own dot positions until you close it.
 

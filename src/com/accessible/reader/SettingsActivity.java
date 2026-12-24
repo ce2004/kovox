@@ -30,12 +30,16 @@ public class SettingsActivity extends Activity {
     static final String EXTRA_PAGE = "page";
     static final int PAGE_SETTINGS = 0, PAGE_CHANGELOG = 1, PAGE_ADVANCED = 2,
             PAGE_ROTOR = 3, PAGE_ROTOR_ORDER = 4, PAGE_FEEDBACK = 5, PAGE_WRITE = 6,
-            PAGE_BRAILLE = 7;
+            PAGE_BRAILLE = 7, PAGE_CHOOSER = 8, PAGE_LABEL = 9, PAGE_LABELS = 10, PAGE_WORDS = 11,
+            PAGE_WORD = 12, PAGE_HISTORY = 13, PAGE_PRACTICE = 14;
+    static final String EXTRA_APP = "app", EXTRA_KEY = "key";   // for PAGE_LABEL and PAGE_WORD
+    static final String EXTRA_RETURN = "return";   // opened from another app, to go back to it
     static final String EXTRA_TYPE = "type";   // for PAGE_WRITE: feedback, bug or other
     static final String KEY_ABOUT = "com.accessible.reader.ABOUT";   // read by describe()
     static int visible;   // copies on screen; ReaderService ignores its own app's events otherwise
-    static SettingsActivity showing;
+    static volatile SettingsActivity showing;
 
+    int page;
     LinearLayout list;
     Button updateButton;
     final List<Row> rows = new ArrayList<>();
@@ -44,13 +48,20 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        int page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
+        page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
         setTitle(page == PAGE_CHANGELOG ? "What's new"
                 : page == PAGE_ADVANCED ? "Advanced settings"
                 : page == PAGE_ROTOR ? "Configure rotor"
                 : page == PAGE_ROTOR_ORDER ? "Rotor order"
                 : page == PAGE_FEEDBACK ? "Feedback"
                 : page == PAGE_BRAILLE ? "Braille gestures"
+                : page == PAGE_CHOOSER ? "Item chooser"
+                : page == PAGE_LABEL ? "Label"
+                : page == PAGE_LABELS ? "Your labels"
+                : page == PAGE_WORDS ? "Pronunciations"
+                : page == PAGE_WORD ? "Pronunciation"
+                : page == PAGE_HISTORY ? "Speech history"
+                : page == PAGE_PRACTICE ? "Practice gestures"
                 : page == PAGE_WRITE ? typeName(getIntent().getStringExtra(EXTRA_TYPE)) : "Kovox settings");
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
@@ -72,6 +83,11 @@ public class SettingsActivity extends Activity {
         else if (page == PAGE_ADVANCED) buildAdvanced();
         else if (page == PAGE_FEEDBACK) buildFeedback();
         else if (page == PAGE_BRAILLE) buildBrailleGestures();
+        else if (page == PAGE_CHOOSER) buildChooser();
+        else if (page == PAGE_LABEL) buildLabel();
+        else if (page == PAGE_WORD) buildWord();
+        else if (page == PAGE_HISTORY) buildHistory();
+        else if (page == PAGE_PRACTICE) note("Try any gesture and Kovox says what it does, without doing it. To finish, scrub left and right with two fingers, twice in a row.");
         else if (page == PAGE_WRITE) buildWrite(getIntent().getStringExtra(EXTRA_TYPE));
         else if (page == PAGE_SETTINGS) buildSettings();   // onStart builds the rotor pages
         // notifications are on by default, but Android 13 and later want the user's word first
@@ -112,12 +128,13 @@ public class SettingsActivity extends Activity {
         if (ReaderService.instance == null) finish();   // nothing to change while it's off
         else {
             // rebuilt on every visit, since the order may have changed on the page above this one
-            int page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
-            if (page == PAGE_ROTOR || page == PAGE_ROTOR_ORDER) {
+            if (page == PAGE_ROTOR || page == PAGE_ROTOR_ORDER || page == PAGE_LABELS || page == PAGE_WORDS) {
                 list.removeAllViews();
                 rows.clear();
                 switches.clear();
-                buildRotor(page == PAGE_ROTOR_ORDER);
+                if (page == PAGE_LABELS) buildLabels();
+                else if (page == PAGE_WORDS) buildWords();
+                else buildRotor(page == PAGE_ROTOR_ORDER);
             }
             refresh();
         }
@@ -129,6 +146,257 @@ public class SettingsActivity extends Activity {
         if (showing == this) showing = null;
         if (message != null) Feedback.drafts.put(getIntent().getStringExtra(EXTRA_TYPE), message.getText().toString());
         super.onStop();
+        if (returns() && !isFinishing()) {   // the user went somewhere else, so don't pull them back
+            returned = true;
+            finish();
+        }
+    }
+
+    // ---- practice ----
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ReaderService s = ReaderService.instance;
+        if (page != PAGE_PRACTICE || s == null) return;
+        s.practiced = "";
+        s.practicing = true;
+        s.speakQueued("Practice. Try any gesture. Scrub with two fingers, twice in a row, to finish");
+    }
+
+    /** Also when a call comes in or the screen locks: gestures must never stay switched off. */
+    @Override
+    protected void onPause() {
+        ReaderService s = ReaderService.instance;
+        if (page == PAGE_PRACTICE) {
+            if (s != null) s.practicing = false;
+            if (!isFinishing()) finish();
+        }
+        super.onPause();
+    }
+
+    // ---- pages opened on top of another app ----
+
+    boolean returned;
+    ReaderService.Item picked;
+
+    boolean returns() {
+        return page == PAGE_CHOOSER || getIntent().getBooleanExtra(EXTRA_RETURN, false);
+    }
+
+    /** Back in the app, the cursor goes to what was picked, or to where it was before. */
+    @Override
+    public void finish() {
+        ReaderService s = ReaderService.instance;
+        if (returns() && !returned && s != null) {
+            returned = true;
+            ReaderService.Item to = picked != null ? picked : s.pageFrom;
+            if (to != null) s.choose(to, true);
+        }
+        super.finish();
+    }
+
+    final android.os.Handler later = new android.os.Handler(android.os.Looper.getMainLooper());
+
+    void buildChooser() {
+        final ReaderService s = ReaderService.instance;
+        if (s == null) return;
+        final List<ReaderService.Item> all = new ArrayList<>(s.chooserItems);
+        final EditText find = field("Type part of a name", 0, 100);
+        find.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        final LinearLayout found = new LinearLayout(this);
+        found.setOrientation(LinearLayout.VERTICAL);
+        list.addView(found);
+        list = found;   // so everything added from here on is a result
+        final List<ReaderService.Item> showing = new ArrayList<>();
+        showItems(all, "", showing);
+        final Runnable count = new Runnable() {
+            public void run() {
+                ReaderService now = ReaderService.instance;
+                if (now != null && !isFinishing()) {
+                    now.speakQueued(showing.isEmpty() ? "Nothing found" : showing.size() == 1 ? "1 item" : showing.size() + " items");
+                }
+            }
+        };
+        find.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence t, int a, int b, int c) {
+            }
+
+            public void onTextChanged(CharSequence t, int a, int b, int c) {
+            }
+
+            public void afterTextChanged(android.text.Editable t) {
+                showItems(all, t.toString(), showing);
+                later.removeCallbacks(count);
+                later.postDelayed(count, 700);
+            }
+        });
+        // Go on the keyboard takes the first match
+        find.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            public boolean onEditorAction(TextView v, int action, android.view.KeyEvent e) {
+                if (showing.isEmpty()) say("Nothing found");
+                else pick(showing.get(0));
+                return true;
+            }
+        });
+    }
+
+    void pick(ReaderService.Item it) {
+        picked = it;
+        finish();
+    }
+
+    void showItems(List<ReaderService.Item> all, String typed, List<ReaderService.Item> showing) {
+        list.removeAllViews();
+        showing.clear();
+        for (int score = 0; score < AppMatch.NONE; score++) {   // best matches first, then screen order
+            for (ReaderService.Item it : all) if (AppMatch.score(it.label, typed) == score) showing.add(it);
+        }
+        for (final ReaderService.Item it : showing) {
+            add(new TextView(this), it.label).setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    pick(it);
+                }
+            });
+        }
+    }
+
+    // ---- labels ----
+
+    void buildLabel() {
+        final ReaderService s = ReaderService.instance;
+        if (s == null) return;
+        final String app = getIntent().getStringExtra(EXTRA_APP), key = getIntent().getStringExtra(EXTRA_KEY);
+        final String now = s.labels.get(app, key);
+        final EditText name = field("Name for this button", android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 100);
+        name.setText(now);
+        button("Save", new View.OnClickListener() {
+            public void onClick(View v) {
+                String text = name.getText().toString().trim();
+                if (text.isEmpty()) {
+                    say("Type a name first");
+                    return;
+                }
+                s.labels.set(app, key, text);
+                say("Saved");
+                finish();
+            }
+        });
+        if (now.isEmpty()) return;
+        button("Remove label", new View.OnClickListener() {
+            public void onClick(View v) {
+                s.labels.set(app, key, "");
+                say("Label removed");
+                finish();
+            }
+        });
+    }
+
+    void buildLabels() {
+        List<Labels.Label> all = ReaderService.instance.labels.all();
+        note("To name a button that has no label, move to it, then double tap with two fingers and hold.");
+        java.util.Collections.sort(all, (a, b) -> (a.app + a.text).compareToIgnoreCase(b.app + b.text));
+        for (final Labels.Label l : all) {
+            String app = l.app;
+            try {
+                app = getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(l.app, 0)).toString();
+            } catch (Exception ignored) {   // no longer installed
+            }
+            button(l.text + ", in " + app, new View.OnClickListener() {
+                public void onClick(View v) {
+                    startActivity(new Intent(SettingsActivity.this, SettingsActivity.class)
+                            .putExtra(EXTRA_PAGE, PAGE_LABEL).putExtra(EXTRA_APP, l.app).putExtra(EXTRA_KEY, l.key));
+                }
+            });
+        }
+    }
+
+    // ---- pronunciations ----
+
+    void buildWords() {
+        java.util.TreeMap<String, Object> all = new java.util.TreeMap<>(ReaderService.instance.wordPrefs.getAll());
+        link("Add a word", PAGE_WORD);
+        if (all.isEmpty()) note("Nothing here yet. Add a word that Kovox says wrong, and type it the way it should sound.");
+        for (final java.util.Map.Entry<String, Object> e : all.entrySet()) {
+            button(e.getKey() + ", said as " + e.getValue(), new View.OnClickListener() {
+                public void onClick(View v) {
+                    startActivity(new Intent(SettingsActivity.this, SettingsActivity.class)
+                            .putExtra(EXTRA_PAGE, PAGE_WORD).putExtra(EXTRA_KEY, e.getKey()));
+                }
+            });
+        }
+    }
+
+    void buildWord() {
+        final ReaderService s = ReaderService.instance;
+        if (s == null) return;
+        final String old = getIntent().getStringExtra(EXTRA_KEY);
+        final EditText word = field("Word or phrase", 0, 100);
+        final EditText sound = field("Say it like this", 0, 200);
+        if (old != null) {
+            word.setText(old);
+            sound.setText(s.wordPrefs.getString(old, ""));
+        }
+        button("Hear it", new View.OnClickListener() {
+            public void onClick(View v) {
+                String text = sound.getText().toString().trim();
+                s.speakOnce(text.isEmpty() ? "Type how to say it first" : text);
+            }
+        });
+        button("Save", new View.OnClickListener() {
+            public void onClick(View v) {
+                String w = Pronounce.key(word.getText().toString()), text = sound.getText().toString().trim();
+                if (w.isEmpty() || text.isEmpty()) {
+                    say(w.isEmpty() ? "Type the word first" : "Type how to say it first");
+                    return;
+                }
+                android.content.SharedPreferences.Editor e = s.wordPrefs.edit();
+                if (old != null) e.remove(old);
+                e.putString(w, text).apply();
+                s.loadWords();
+                say("Saved");
+                finish();
+            }
+        });
+        if (old == null) return;
+        button("Delete", new View.OnClickListener() {
+            public void onClick(View v) {
+                s.wordPrefs.edit().remove(old).apply();
+                s.loadWords();
+                say("Deleted");
+                finish();
+            }
+        });
+    }
+
+    // ---- speech history ----
+
+    /** Reading the history must not fill it with itself. */
+    static boolean showsHistory() {
+        SettingsActivity a = showing;
+        return a != null && a.page == PAGE_HISTORY;
+    }
+
+    void buildHistory() {
+        final ReaderService s = ReaderService.instance;
+        if (s == null) return;
+        List<String> all = s.history.all();
+        note(all.isEmpty() ? "Nothing yet" : "Newest first. Double tap one to copy it, or use Characters on the rotor to spell it.");
+        for (final String text : all) {
+            add(new TextView(this), text).setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    s.speakOnce(s.copy(text) ? "Copied" : "Couldn't copy that");
+                }
+            });
+        }
+        if (all.isEmpty()) return;
+        button("Clear speech history", new View.OnClickListener() {
+            public void onClick(View v) {
+                s.history.clear();
+                s.speakOnce("Cleared");
+                finish();
+            }
+        });
     }
 
     // ---- feedback ----
@@ -225,6 +493,7 @@ public class SettingsActivity extends Activity {
 
     void buildSettings() {
         link("Send feedback", PAGE_FEEDBACK);
+        link("Practice gestures", PAGE_PRACTICE);
         heading("Updates");
         link("What's new", PAGE_CHANGELOG);
         updateButton = button("Check for updates", new View.OnClickListener() {
@@ -278,6 +547,10 @@ public class SettingsActivity extends Activity {
                 "The speech app that Kovox talks through");
         row("TTS Voice",
                 "The voice used by the current speech engine");
+        link("Pronunciations", PAGE_WORDS);
+        link("Speech history", PAGE_HISTORY);
+        toggle(ReaderService.LANGUAGES,
+                "Reads text in another language with a voice for it, if your speech engine has one downloaded");
         toggle("Audio Ducking",
                 "Turns other sound down while Kovox is talking");
         toggle("Auto Scroll Position",
@@ -291,6 +564,8 @@ public class SettingsActivity extends Activity {
                 "How long to stay on Braille Screen Input on the rotor before it opens");
         toggle(BrailleKeyboard.APPS,
                 "On the home screen, type part of an app's name in braille, swipe up or down through the matches, and swipe right with two fingers to open one");
+        toggle(BrailleKeyboard.FIND,
+                "Anywhere else, tapping twice with a finger at each side opens braille to find something on the screen. Type part of its name, and swipe right with two fingers to go to it");
         toggle(BrailleKeyboard.CONTRACTED,
                 "Types contracted English braille. Each word is written when you finish it");
         link("Braille gestures", PAGE_BRAILLE);
@@ -338,6 +613,7 @@ public class SettingsActivity extends Activity {
         row("Call Volume",
                 "The other person during a call");
         heading("More");
+        link("Your labels", PAGE_LABELS);
         link("Advanced settings", PAGE_ADVANCED);
     }
 

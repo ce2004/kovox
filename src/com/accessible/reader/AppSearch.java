@@ -25,6 +25,7 @@ final class AppSearch {
         ComponentName component;
         UserHandle user;
         int score;
+        ReaderService.Item item;   // for finding something on the screen instead of an app
     }
 
     private static List<UserHandle> profiles(Context c, LauncherApps la) {

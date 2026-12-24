@@ -15,6 +15,9 @@ final class RotorConfig {
     static final String[][] ALL = {
             {"Characters", "Moves by letter"},
             {"Words", "Moves by word"},
+            {ReaderService.SELECT_CHARACTERS, "Selects text by letter, only in a text field"},
+            {ReaderService.SELECT_WORDS, "Selects text by word, only in a text field"},
+            {ReaderService.EDIT, "Select all, copy, cut and paste, only in a text field"},
             {BrailleKeyboard.ROTOR, "Stay on it to type in braille, in a text field or on the home screen"},
             {"Speaking Rate", "How fast Kovox talks"},
             {"Pitch", "How high or low the voice is"},
@@ -42,12 +45,14 @@ final class RotorConfig {
             {"Long Press Delay", "The hold that makes a long press"},
             {"Volume Key Repeat", "The speed of a held volume key"},
             {"Screen Curtain", "Blacks out the screen"},
+            {ReaderService.HISTORY, "Goes back through what Kovox said. Double tap copies it"},
             {"Actions", "Extra actions, only when the item you are on has some"},
             {"Typing Mode", "Touch or standard typing, only while the keyboard is showing"},
     };
     /** Ways of moving around, and the few settings worth a quick turn. The rest are in the menu. */
     static final List<String> ON_AT_FIRST = Arrays.asList(
-            "Characters", "Words", BrailleKeyboard.ROTOR, "Headings", "Links", "Actions",
+            "Characters", "Words", ReaderService.SELECT_CHARACTERS, ReaderService.SELECT_WORDS, ReaderService.EDIT,
+            BrailleKeyboard.ROTOR, "Headings", "Links", "Actions", ReaderService.HISTORY,
             "Speaking Rate", "Pitch", "TTS Engine", "TTS Voice", "Audio Ducking");
 
     static boolean isOn(SharedPreferences p, String name) {
