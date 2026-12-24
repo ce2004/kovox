@@ -100,6 +100,27 @@ final class Gestures {
         return moved < apart;
     }
 
+    /**
+     * Whether the rotor moves on: 1, -1, or 0 for not yet. "turned" is the degrees since the last step
+     * of this touch and "last" which way that went, 0 if there was none. A hand carries on a little
+     * after a turn, then relaxes the other way, and neither is meant as another turn.
+     */
+    static int rotorStep(float turned, int degrees, int last) {
+        int way = turned > 0 ? 1 : -1;
+        float needed = last == 0 ? degrees : way == last ? degrees * 1.5f : degrees * 2f;
+        return Math.abs(turned) >= needed ? way : 0;
+    }
+
+    /** The place next to a choice that isn't on the rotor right now. One past either end if none is. */
+    static int beside(java.util.List<String> all, java.util.List<String> now, String gone, boolean forward) {
+        int at = all.indexOf(gone);
+        if (at < 0) return forward ? 0 : now.size() - 1;
+        for (int i = at + (forward ? 1 : -1); i >= 0 && i < all.size(); i += forward ? 1 : -1) {
+            if (now.contains(all.get(i))) return now.indexOf(all.get(i));
+        }
+        return forward ? now.size() : -1;
+    }
+
     static final String[] FINGERS = {"", "", "Two-Finger ", "Three-Finger ", "Four-Finger "};
     static final String[] TAPS = {"", "Tap", "Double Tap", "Triple Tap", "Quadruple Tap"};
 }

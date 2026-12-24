@@ -2263,6 +2263,7 @@ public class ReaderService extends AccessibilityService {
         float scrubAnchor;
         boolean angleValid, rotating;
         float prevAngle, accAngle;
+        int turnedWay;   // the rotor's last step in this touch
         float spanX, spanY;   // from the first finger to the second when they landed
         boolean lifting;   // fingers never leave together, and the middle of those left is somewhere else
         // split tap
@@ -2411,6 +2412,7 @@ public class ReaderService extends AccessibilityService {
                     if (e.getPointerCount() == 2) {
                         prevAngle = angle(e);
                         accAngle = 0;
+                        turnedWay = 0;
                         spanX = e.getX(1) - e.getX(0);
                         spanY = e.getY(1) - e.getY(0);
                         angleValid = true;
@@ -2438,12 +2440,14 @@ public class ReaderService extends AccessibilityService {
                             if (d < -180) d += 360;
                             prevAngle = ang;
                             accAngle += d;
-                            if (Math.abs(accAngle) >= rotorStepDegrees() && (rotating || Gestures.turning(
+                            int way = Gestures.rotorStep(accAngle, rotorStepDegrees(), turnedWay);
+                            if (way != 0 && (rotating || Gestures.turning(
                                     Math.hypot(cx - cx0, cy - cy0),
                                     Math.hypot(e.getX(1) - e.getX(0) - spanX, e.getY(1) - e.getY(0) - spanY)))) {
                                 rotating = true;
                                 endTwoFingerHold();
-                                rotorTurn(accAngle > 0);
+                                turnedWay = way;
+                                rotorTurn(way > 0);
                                 accAngle = 0;
                             }
                         }
@@ -3219,8 +3223,12 @@ public class ReaderService extends AccessibilityService {
                 clockwise ? "Next rotor choice" : "Previous rotor choice")) return;
         List<String> o = rotorOptions();
         int i = o.indexOf(rotor);
-        if (i < 0) i = clockwise ? -1 : o.size();   // the choice in use was taken off the rotor
         int to = i + (clockwise ? 1 : -1);
+        if (i < 0) {   // the choice in use isn't on the rotor here, so carry on from where it would be
+            List<String> all = RotorConfig.order(prefs);
+            all.add("Settings");
+            to = Gestures.beside(all, o, rotor, clockwise);
+        }
         if (!isOn("Rotor Wraps Around") && (to < 0 || to >= o.size())) {
             boundary();
             speakOnce(rotor);
