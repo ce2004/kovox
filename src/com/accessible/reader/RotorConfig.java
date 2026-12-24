@@ -109,7 +109,7 @@ final class RotorConfig {
     static void reset(SharedPreferences p) {
         SharedPreferences.Editor e = p.edit().remove("rotorOrder");
         for (String[] c : ALL) e.remove("rotorHas:" + c[0]);
-        for (String k : new String[]{"rotorSounds", "rotorVibration", "rotorWraps", "rotorSaysPosition",
+        for (String k : new String[]{"rotorAutoActions", "rotorSounds", "rotorVibration", "rotorWraps", "rotorSaysPosition",
                 "rotorSaysValue", "rotorStepDegrees", "settingsDwellMs"}) e.remove(k);
         e.apply();
     }

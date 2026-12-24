@@ -1,3 +1,7 @@
+1.18.3
+- The rotor turns to Actions by itself when an item has actions, so you can flick up or down to choose one and double tap to do it. When you move to an item without actions, your own rotor choice comes back.
+- This is on by default. To change it, use Turn to Actions Automatically, in settings under Rotor.
+
 1.18.2
 - One turn of the rotor now moves one choice. Before, your hand carrying on or relaxing after a turn could count as another turn, so going back and forth skipped choices.
 - To move several choices without lifting your fingers, keep turning a bit further for each one.

@@ -631,6 +631,8 @@ public class SettingsActivity extends Activity {
                 "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
         heading("Rotor");
         link("Configure rotor", PAGE_ROTOR);
+        toggle(ReaderService.AUTO_ACTIONS,
+                "Puts the rotor on Actions when an item has some, then back to your choice when you move on");
         toggle("Speak Rotor Values",
                 "Says the current value when you turn to a setting, such as Speaking Rate, 43 percent");
         toggle("Speak Rotor Position",

@@ -265,6 +265,7 @@ public class ReaderService extends AccessibilityService {
             // `current` so a character/word cursor-move flick still reaches it even when a touch
             // lands on the on-screen keyboard first and moves `current` to a key there
     String rotor = "Characters";
+    volatile String rotorBefore;   // the choice to go back to when Kovox itself turned to Actions
     int textPos = -1;            // position for character / word rotor reading
     int actionIndex = -1;        // selected custom action from the Actions rotor
     volatile int pendingFocusWindow = -1;
@@ -338,6 +339,7 @@ public class ReaderService extends AccessibilityService {
         longPressMs = prefs.getLong("longPressMs", longPressMs);
         splitTapMs = prefs.getLong("splitTapMs", splitTapMs);
         volumeRepeatMs = prefs.getLong("volumeRepeatMs", volumeRepeatMs);
+        rotorBefore = null;
         rotor = prefs.getString("rotor", "Characters");
         // "Updates" was a rotor choice before 1.2.0; "Settings" is only ever passed through
         if ("Updates".equals(rotor) || "Settings".equals(rotor)) rotor = "Characters";
@@ -2877,6 +2879,7 @@ public class ReaderService extends AccessibilityService {
     void setCurrent(final Item it, boolean say, boolean swiped, String windowTitle, boolean flush) {
         main.removeCallbacks(openBrailleTask);
         main.removeCallbacks(openSettingsTask);   // moved on, so not staying on "Settings"
+        autoActions(it);
         current = it;
         textPos = -1;
         actionIndex = -1;
@@ -2915,6 +2918,30 @@ public class ReaderService extends AccessibilityService {
      *  but their bare role. Poll the same node directly a few times - sidestepping any node
      *  recycling a later rebuild() might hit - and correct the announcement if a real label
      *  shows up while the user is still sitting on this item. */
+    static final String AUTO_ACTIONS = "Turn to Actions Automatically";
+    private volatile boolean jumping;   // moving by headings, links and so on
+
+    /**
+     * Before moving to an item: puts the rotor on Actions if it has some, and back to the user's own
+     * choice if not. Not in text fields, on keys or on sliders, where flicks have a job already.
+     */
+    private void autoActions(Item it) {
+        boolean wanted = it.hasActions && !it.editable && !it.adjustable
+                && it.windowType != AccessibilityWindowInfo.TYPE_INPUT_METHOD
+                && isOn(AUTO_ACTIONS) && RotorConfig.isOn(prefs, "Actions");
+        String before = rotorBefore;
+        if (before != null) {
+            if (wanted) return;
+            rotorBefore = null;
+            if ("Actions".equals(rotor)) rotor = before;
+        } else if (wanted && !jumping && !"Actions".equals(rotor)) {
+            Item c = current;
+            if (c != null && c.node.equals(it.node)) return;   // turned away from Actions here on purpose
+            rotorBefore = rotor;
+            rotor = "Actions";   // not saved: the user's own choice is
+        }
+    }
+
     /** An item's label and, as the setting says, word or sound that it has actions. */
     private String withActions(Item it) {
         int how = option(Options.ACTIONS);
@@ -3236,6 +3263,7 @@ public class ReaderService extends AccessibilityService {
         }
         i = (to + o.size()) % o.size();
         rotor = o.get(i);
+        rotorBefore = null;
         prefs.edit().putString("rotor", rotor).apply();
         actionIndex = -1;
         historyAt = -1;
@@ -3291,6 +3319,7 @@ public class ReaderService extends AccessibilityService {
     static String[] plainSwitch(String name) {
         switch (name) {
             case "Rotor Sounds": return new String[]{"rotorSounds", "on"};
+            case AUTO_ACTIONS: return new String[]{"rotorAutoActions", "on"};
             case "Rotor Vibration": return new String[]{"rotorVibration", "on"};
             case "Rotor Wraps Around": return new String[]{"rotorWraps", "on"};
             case "Speak Rotor Position": return new String[]{"rotorSaysPosition", ""};
@@ -3680,6 +3709,7 @@ public class ReaderService extends AccessibilityService {
         }
         // leave the rotor on something useful, so flicking in the menu doesn't reopen it
         List<String> choices = RotorConfig.active(prefs);
+        rotorBefore = null;
         rotor = choices.isEmpty() ? "Characters" : choices.get(0);
         prefs.edit().putString("rotor", rotor).apply();
         try {
@@ -4207,7 +4237,12 @@ public class ReaderService extends AccessibilityService {
         for (int i = idx + (forward ? 1 : -1); i >= 0 && i < list.size(); i += forward ? 1 : -1) {
             Item it = list.get(i);
             if (isKind(it, kind)) {
-                setCurrent(it, true, true);
+                jumping = true;   // or a heading with actions would end the jumping
+                try {
+                    setCurrent(it, true, true);
+                } finally {
+                    jumping = false;
+                }
                 return;
             }
         }

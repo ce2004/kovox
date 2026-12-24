@@ -56,7 +56,7 @@ final class Options {
             {"rate", "float", "0.5", "4"}, {"pitch", "float", "0.5", "2"},
     };
     private static final String[] SWITCHES = {"duckAudio", "autoScrollPosition", "touchTyping", "autoUpdate",
-            "updateNotify", "rotorSounds", "rotorVibration", "rotorWraps", "rotorSaysPosition", "rotorSaysValue",
+            "updateNotify", "rotorAutoActions", "rotorSounds", "rotorVibration", "rotorWraps", "rotorSaysPosition", "rotorSaysValue",
             "switchLanguages", "combineVolumes", "sayHints", "phonetic", "readEmoji", "sayListPosition",
             "sayCharging", "sayScreenOff", "brailleKeyboard", "brailleContracted", "brailleCalibrate",
             "brailleFollow", "brailleSounds", "brailleVibration", "brailleHints", "brailleConfirm", "brailleApps",
