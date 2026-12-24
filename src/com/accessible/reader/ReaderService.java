@@ -595,12 +595,12 @@ public class ReaderService extends AccessibilityService {
             // Deliberately doesn't stopSpeech() here, and queues rather than flushes - locking
             // the screen (or it timing out) isn't a reason to cut off whatever's already being
             // said; only an actual new speech event (a touch, a notification, anything that
-            // calls speak() with QUEUE_FLUSH) should ever interrupt it. "Screen off" just joins
+            // calls speak() with QUEUE_FLUSH) should ever interrupt it. "Screen locked" just joins
             // the end of the queue instead of cutting in front of it.
             undoVolumeKey();   // power was pressed during a volume press
             braille.close(false);
             sounds.play(sounds.screenOff);
-            if (isOn(SCREEN_OFF)) speakQueued("Screen off");
+            if (isOn(SCREEN_OFF)) speakQueued("Screen locked");
         }
     };
 
@@ -1550,7 +1550,7 @@ public class ReaderService extends AccessibilityService {
     // ---- choices, see Options ----
 
     static final String HINTS = "Hints", PHONETIC = "Phonetic Letters", EMOJI = "Read Emoji",
-            LIST_POSITION = "Position in Lists", CHARGING = "Speak Charging and Battery", SCREEN_OFF = "Say Screen Off",
+            LIST_POSITION = "Position in Lists", CHARGING = "Speak Charging and Battery", SCREEN_OFF = "Say Screen Locked",
             SOUND_VOLUME = "Sound Volume", QUIET = "quiet:";
 
     int option(String name) {
@@ -2263,6 +2263,8 @@ public class ReaderService extends AccessibilityService {
         float scrubAnchor;
         boolean angleValid, rotating;
         float prevAngle, accAngle;
+        float spanX, spanY;   // from the first finger to the second when they landed
+        boolean lifting;   // fingers never leave together, and the middle of those left is somewhere else
         // split tap
         boolean splitDown;
         long splitAt;
@@ -2331,6 +2333,7 @@ public class ReaderService extends AccessibilityService {
                     x0 = e.getX();
                     y0 = e.getY();
                     maxPointers = 1;
+                    lifting = false;
                     sidesTouched = false;
                     multiDownAt = now;
                     exploring = false;
@@ -2383,6 +2386,7 @@ public class ReaderService extends AccessibilityService {
                         Log.i(TAG, "diag pointer blocked by splitDown");
                         return true;
                     }
+                    lifting = false;
                     maxPointers = Math.max(maxPointers, e.getPointerCount());
                     Log.i(TAG, "diag pointerDown count=" + e.getPointerCount() + " maxPointers=" + maxPointers
                             + " exploring=" + exploring + " heldBeforeThis=" + (now - downAt) + "ms");
@@ -2407,6 +2411,8 @@ public class ReaderService extends AccessibilityService {
                     if (e.getPointerCount() == 2) {
                         prevAngle = angle(e);
                         accAngle = 0;
+                        spanX = e.getX(1) - e.getX(0);
+                        spanY = e.getY(1) - e.getY(0);
                         angleValid = true;
                     } else {
                         angleValid = false;
@@ -2416,6 +2422,7 @@ public class ReaderService extends AccessibilityService {
                 case MotionEvent.ACTION_MOVE: {
                     if (consumed) return true;
                     if (maxPointers > 1) {
+                        if (lifting) return true;   // the gesture is already made
                         float pcx = cx, pcy = cy;
                         centroid(e);
                         pathLen += (float) Math.hypot(cx - pcx, cy - pcy);
@@ -2431,7 +2438,9 @@ public class ReaderService extends AccessibilityService {
                             if (d < -180) d += 360;
                             prevAngle = ang;
                             accAngle += d;
-                            if (Math.abs(accAngle) >= rotorStepDegrees()) {
+                            if (Math.abs(accAngle) >= rotorStepDegrees() && (rotating || Gestures.turning(
+                                    Math.hypot(cx - cx0, cy - cy0),
+                                    Math.hypot(e.getX(1) - e.getX(0) - spanX, e.getY(1) - e.getY(0) - spanY)))) {
                                 rotating = true;
                                 endTwoFingerHold();
                                 rotorTurn(accAngle > 0);
@@ -2504,6 +2513,7 @@ public class ReaderService extends AccessibilityService {
                     return true;
                 }
                 case MotionEvent.ACTION_POINTER_UP: {
+                    if (maxPointers > 1) lifting = true;
                     if (splitDown && e.getPointerId(e.getActionIndex()) != primaryId) {
                         splitDown = false;
                         if (now - splitAt <= splitTapMs) activate(false);

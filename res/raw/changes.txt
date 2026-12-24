@@ -1,3 +1,8 @@
+1.18.1
+- Swipes with two or more fingers are read more reliably. Before, one finger lifting a moment early could cancel the swipe or turn it around.
+- A slightly tilted two-finger swipe no longer turns the rotor by mistake.
+- Kovox says "Screen locked" instead of "Screen off". The setting is now called Say Screen Locked.
+
 1.18.0
 - 23 new settings. Everything works as before until you change it, apart from passwords, below.
 - What Kovox says: item types before or after the name or not at all, hints, punctuation, capital letters, phonetic letters, numbers digit by digit, emoji, position in lists, and actions available.

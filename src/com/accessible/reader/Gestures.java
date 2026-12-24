@@ -91,6 +91,15 @@ final class Gestures {
         return ACTIONS[Math.max(0, index(action))][1];
     }
 
+    /**
+     * Whether two fingers are turning, not swiping at a tilt. "moved" is how far their middle went and
+     * "apart" how far one moved against the other. Turning around a still thumb moves the middle half
+     * as far as that, and turning both fingers hardly at all.
+     */
+    static boolean turning(double moved, double apart) {
+        return moved < apart;
+    }
+
     static final String[] FINGERS = {"", "", "Two-Finger ", "Three-Finger ", "Four-Finger "};
     static final String[] TAPS = {"", "Tap", "Double Tap", "Triple Tap", "Quadruple Tap"};
 }
