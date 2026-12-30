@@ -23,11 +23,11 @@ final class Options {
             {DETAIL, "notificationDetail", "0", "title and message", "app, title and message", "app and title", "app only"},
             {VIBRATION, "vibration", "2", "off", "light", "medium", "strong"},
             {DUCKING, "duckStyle", "0", "turns other sound down", "pauses other sound"},
-            {LANGUAGE, "kovoxLanguage", "0", "automatic", "English", "Portugu\u00eas do Brasil"},
+            {LANGUAGE, "kovoxLanguage", "0", "automatic", "English", "Portugu\u00eas do Brasil", "Espa\u00f1ol"},
     };
 
     /** For the choices of LANGUAGE, in the same order. */
-    static final String[] LANGUAGE_CODES = {"", "en", "pt"};
+    static final String[] LANGUAGE_CODES = {"", "en", "pt", "es"};
 
     static String[] find(String name) {
         for (String[] o : ALL) if (o[0].equals(name)) return o;

@@ -53,7 +53,7 @@ In a text field, turn the rotor to Select Characters or Select Words and flick d
 
 ## Languages
 
-Kovox speaks English and Brazilian Portuguese, and follows your phone's language. Kovox Language in the settings menu, under Speech, changes that. To add or fix a translation, see `res/raw/pt.txt`: each line is the English, a tab, then the translation.
+Kovox speaks English, Brazilian Portuguese and Spanish, and follows your phone's language. Kovox Language in the settings menu, under Speech, changes that. To add or fix a translation, see `pt.txt` and `es.txt` in `res/raw`: each line is the English, a tab, then the translation.
 
 ## Unlocking with your fingerprint
 

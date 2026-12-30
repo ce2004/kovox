@@ -1,3 +1,7 @@
+1.20.0
+- Kovox now speaks Spanish. Kovox ahora habla español.
+- It follows your phone's language, or you can choose it with Kovox Language, in settings under Speech.
+
 1.19.0
 - Kovox now speaks Brazilian Portuguese. O Kovox agora fala português do Brasil.
 - It follows your phone's language. To choose it yourself, use Kovox Language, in settings under Speech.
