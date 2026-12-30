@@ -104,7 +104,7 @@ final class BrailleKeyboard {
             if (!c[0].equals(name)) continue;
             int n = c.length - 2;
             s.prefs.edit().putInt(c[1], (choice(name) + (down ? 1 : n - 1)) % n).apply();
-            s.speak(value(name));
+            s.speak(T.t(value(name)));
             return true;
         }
         for (int f = 1; f <= 3; f++) {
@@ -113,7 +113,7 @@ final class BrailleKeyboard {
                 int n = ACTIONS.length;
                 int at = java.util.Arrays.asList(ACTIONS).indexOf(action(f, w));
                 s.prefs.edit().putString("brailleSwipe" + f + w, ACTIONS[(at + (down ? 1 : n - 1)) % n]).apply();
-                s.speak(value(name));
+                s.speak(T.t(value(name)));
                 return true;
             }
         }
@@ -188,7 +188,7 @@ final class BrailleKeyboard {
                     return;
                 }
                 if (c == null || !c.editable || tries > 8) {
-                    problem(tries > 8 ? "This text field didn't open for typing" : s.isOn(APPS) ? "Move to a text field or the home screen first" : "Move to a text field first");
+                    problem(T.t(tries > 8 ? "This text field didn't open for typing" : s.isOn(APPS) ? "Move to a text field or the home screen first" : "Move to a text field first"));
                     return;
                 }
                 if (tries++ == 0) {
@@ -251,10 +251,10 @@ final class BrailleKeyboard {
             }
             layout = layouts[pose()];
         }
-        String mode = (!forApps ? "" : items ? "Find an item. " : "Open an app. ") + (pose() == 0 ? "" : poseName() + ". ")
-                + (contracted ? "Contracted braille" : "Uncontracted braille");
-        if (layout == null && rightHand == null) mode += s.isOn(HINTS)
-                ? ". Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close" : ". Calibrate";
+        String mode = (!forApps ? "" : T.t(items ? "Find an item" : "Open an app") + ". ") + (pose() == 0 ? "" : poseName() + ". ")
+                + T.t(contracted ? "Contracted braille" : "Uncontracted braille");
+        if (layout == null && rightHand == null) mode += ". " + T.t(s.isOn(HINTS)
+                ? "Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close" : "Calibrate");
         if (fromRotor) s.speakQueued(mode);   // after the rotor has finished saying its name
         else say(mode);
     }
@@ -274,7 +274,7 @@ final class BrailleKeyboard {
     }
 
     private String poseName() {
-        return pose() == BrailleLayout.TABLETOP ? "Tabletop" : "Screen away";
+        return T.t(pose() == BrailleLayout.TABLETOP ? "Tabletop" : "Screen away");
     }
 
     private final SensorEventListener sensor = new SensorEventListener() {
@@ -326,7 +326,7 @@ final class BrailleKeyboard {
         lastThree = null;
         layout = layouts[pose()];
         sound(s.sounds.brailleStep);
-        say(poseName() + (layout != null ? "" : ". Press dots 4, 5 and 6, then 1, 2 and 3"));
+        say(poseName() + (layout != null ? "" : ". " + T.t("Press dots 4, 5 and 6, then 1, 2 and 3")));
     }
 
     private String size() {
@@ -369,7 +369,7 @@ final class BrailleKeyboard {
         if (!aloud) return;
         sound(s.sounds.brailleClose);
         s.haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.6f);
-        say("Braille screen input closed");
+        say(T.t("Braille screen input closed"));
     }
 
     private void closeSoon() {
@@ -392,7 +392,7 @@ final class BrailleKeyboard {
         lastThree = null;
         chord.clear();
         sound(s.sounds.brailleStep);
-        say("Calibrate. Press dots 4, 5 and 6");
+        say(T.t("Calibrate. Press dots 4, 5 and 6"));
     }
 
     // ---- touches ----
@@ -505,8 +505,8 @@ final class BrailleKeyboard {
         }
         float[] lengths = {9, 6, 14};
         if (Math.hypot(dx, dy) >= lengths[choice(SWIPE)] * mm) {
-            if (layout == null) problem("Calibrate first. Press dots " + (rightHand == null ? "4, 5 and 6" : "1, 2 and 3"));
-            else if (fs.size() > 3) problem("Too many fingers");
+            if (layout == null) problem(T.t("Calibrate first. Press dots " + (rightHand == null ? "4, 5 and 6" : "1, 2 and 3")));
+            else if (fs.size() > 3) problem(T.t("Too many fingers"));
             else {
                 int way = layout.direction(dx, dy);
                 if (apps && fs.size() == 1 && way >= BrailleLayout.UP) act(way == BrailleLayout.UP ? "previous app" : "next app");
@@ -522,7 +522,7 @@ final class BrailleKeyboard {
             return;
         }
         if (p.length > 6) {
-            problem("Too many fingers");
+            problem(T.t("Too many fingers"));
             return;
         }
         if (recalibrated(p)) return;
@@ -575,20 +575,20 @@ final class BrailleKeyboard {
     private void calibrate(float[][] p) {
         String wanted = rightHand == null ? "4, 5 and 6" : "1, 2 and 3";
         if (p.length != 3) {
-            problem("Use three fingers. Press dots " + wanted);
+            problem(T.t("Use three fingers. Press dots " + wanted));
             return;
         }
         if (rightHand == null) {
             rightHand = p;
             sound(s.sounds.brailleStep);
             if (s.isOn(VIBRATION)) s.haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.5f);
-            say("Now dots 1, 2 and 3");
+            say(T.t("Now dots 1, 2 and 3"));
             return;
         }
         BrailleLayout l = BrailleLayout.from(rightHand, p, choice(POSITION), held);
         rightHand = null;
         if (l == null) {
-            problem("Your hands were too close together. Press dots 4, 5 and 6 again");
+            problem(T.t("Your hands were too close together. Press dots 4, 5 and 6 again"));
             return;
         }
         calibrated(l);
@@ -600,7 +600,7 @@ final class BrailleKeyboard {
         s.prefs.edit().putString("brailleDots" + pose(), l.save()).putString("brailleSize" + pose(), size()).apply();
         sound(s.sounds.brailleReady);
         if (s.isOn(VIBRATION)) s.haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.8f);
-        say("Dot positions calibrated");
+        say(T.t("Dot positions calibrated"));
     }
 
     // ---- what swipes do ----
@@ -630,7 +630,7 @@ final class BrailleKeyboard {
                     perform(action);
                 } catch (Exception e) {   // the app can go away at any moment
                     Log.w(ReaderService.TAG, "braille " + action, e);
-                    problem("That didn't work");
+                    problem(T.t("That didn't work"));
                 }
             }
         });
@@ -644,7 +644,7 @@ final class BrailleKeyboard {
                 sound(s.sounds.brailleSpace);
                 boolean words = choice(FEEDBACK) == 0 || choice(FEEDBACK) == 2;
                 if (words && !word.isEmpty()) sayTyped(Symbols.word(word));
-                else if (choice(FEEDBACK) != 3) say("space");
+                else if (choice(FEEDBACK) != 3) say(T.t("space"));
                 return;
             }
             case "delete":
@@ -661,7 +661,7 @@ final class BrailleKeyboard {
                 }
                 if (!write(0, "\n")) return;
                 sound(s.sounds.brailleLine);
-                if (choice(FEEDBACK) != 3) say("new line");
+                if (choice(FEEDBACK) != 3) say(T.t("new line"));
                 return;
             }
             case "send":
@@ -672,13 +672,13 @@ final class BrailleKeyboard {
                 contracted = !contracted;
                 s.prefs.edit().putBoolean("brailleContracted", contracted).apply();
                 sound(contracted ? s.sounds.brailleOn : s.sounds.brailleOff);
-                say(contracted ? "Contracted" : "Uncontracted");
+                say(T.t(contracted ? "Contracted" : "Uncontracted"));
                 return;
             }
             case "read everything typed": {
                 if (finishWord("") == null) return;
                 String all = secret() ? null : all();
-                say(all == null ? "Can't read this field" : all.trim().isEmpty() ? "Nothing typed" : all);
+                say(all == null ? T.t("Can't read this field") : all.trim().isEmpty() ? T.t("Nothing typed") : all);
                 return;
             }
             case "cursor back":
@@ -692,9 +692,9 @@ final class BrailleKeyboard {
                 else if (action.startsWith("cursor to")) {
                     boolean end = action.endsWith("end");
                     done = s.setCursor(n, end ? ReaderService.typedText(n).length() : 0);
-                    if (done) say(end ? "Insertion point at end" : "Insertion point at start");
+                    if (done) say(T.t(end ? "Insertion point at end" : "Insertion point at start"));
                 } else done = s.moveCursor(n, action.endsWith("forward"), false);
-                if (!done) problem("Can't move the cursor here");
+                if (!done) problem(T.t("Can't move the cursor here"));
                 return;
             }
             default:
@@ -752,17 +752,17 @@ final class BrailleKeyboard {
         boolean nothingTyped = cells.isEmpty() && words.isEmpty();
         at = nothingTyped || found.isEmpty() ? -1 : 0;
         String say = first.isEmpty() ? "" : first + ". ";
-        if (nothingTyped) say(say + "Nothing typed");
+        if (nothingTyped) say(say + T.t("Nothing typed"));
         else if (found.isEmpty()) problem(say + noneFound());
         else say(say + chosen());
     }
 
     private String noneFound() {
-        return items ? "Nothing found" : "No apps found";
+        return T.t(items ? "Nothing found" : "No apps found");
     }
 
     private String chosen() {
-        return found.get(at).name + ", " + (at + 1) + " of " + found.size();
+        return found.get(at).name + ", " + T.t((at + 1) + " of " + found.size());
     }
 
     private void appAction(String action) {
@@ -790,16 +790,16 @@ final class BrailleKeyboard {
             case "new line":
             case "send": {
                 if (at < 0 || at >= found.size()) {
-                    problem("Type part of " + (items ? "its" : "an app's") + " name first");
+                    problem(T.t("Type part of " + (items ? "its" : "an app's") + " name first"));
                     return;
                 }
                 final AppSearch.App a = found.get(at);
                 if (a.item == null && !AppSearch.open(s, a)) {
-                    problem("Couldn't open " + a.name);
+                    problem(T.t("Couldn't open " + a.name));
                     return;
                 }
                 sound(s.sounds.brailleSend);
-                if (a.item == null) say("Opening " + a.name);
+                if (a.item == null) say(T.t("Opening " + a.name));
                 s.main.post(new Runnable() {
                     public void run() {
                         close(false);
@@ -842,11 +842,11 @@ final class BrailleKeyboard {
                 contracted = !contracted;
                 s.prefs.edit().putBoolean("brailleContracted", contracted).apply();
                 sound(contracted ? s.sounds.brailleOn : s.sounds.brailleOff);
-                say(contracted ? "Contracted" : "Uncontracted");
+                say(T.t(contracted ? "Contracted" : "Uncontracted"));
                 return;
             case "read everything typed": {
                 String typed = reading(contracted);
-                say((typed == null || typed.trim().isEmpty() ? "Nothing typed" : typed)
+                say((typed == null || typed.trim().isEmpty() ? T.t("Nothing typed") : typed)
                         + (at < 0 ? "" : ". " + chosen()));
                 return;
             }
@@ -884,7 +884,7 @@ final class BrailleKeyboard {
         AccessibilityNodeInfo n = target();
         if (n == null && !connected()) {
             forget();
-            problem("No text field is open");
+            problem(T.t("No text field is open"));
             closeSoon();
             return false;
         }
@@ -907,7 +907,7 @@ final class BrailleKeyboard {
         try {
             if (apps) {
                 cells.add(cell);
-                search(choice(FEEDBACK) < 2 ? Braille.name(cell, contracted) : "");
+                search(choice(FEEDBACK) < 2 ? T.t(Braille.name(cell, contracted)) : "");
                 return;
             }
             if (!checkField()) return;
@@ -915,7 +915,7 @@ final class BrailleKeyboard {
             cells.add(cell);
             boolean chars = choice(FEEDBACK) < 2;
             if (contractedHere()) {   // written when the word is finished
-                if (chars) say(Braille.name(cell, true));
+                if (chars) say(T.t(Braille.name(cell, true)));
                 return;
             }
             String was = written;
@@ -929,10 +929,10 @@ final class BrailleKeyboard {
             if (secret() && !s.passwordsSpoken()) s.sounds.play(s.sounds.secureChar);
             else if (written.length() > was.length() && written.startsWith(was)) {
                 sayTyped(written.substring(was.length()));
-            } else say(Braille.name(cell, false));
+            } else say(T.t(Braille.name(cell, false)));
         } catch (Exception e) {
             Log.w(ReaderService.TAG, "braille type", e);
-            problem("That didn't work");
+            problem(T.t("That didn't work"));
         }
     }
 
@@ -970,11 +970,11 @@ final class BrailleKeyboard {
         if (Build.VERSION.SDK_INT >= 33 && BrailleInput.replace(s, delete, text)) return true;
         AccessibilityNodeInfo n = target();
         if (n == null) {
-            problem("No text field is open");
+            problem(T.t("No text field is open"));
             return false;
         }
         if (n.isPassword()) {
-            problem("Braille can't type in this password field");
+            problem(T.t("Braille can't type in this password field"));
             return false;
         }
         String all = ReaderService.typedText(n);
@@ -986,7 +986,7 @@ final class BrailleKeyboard {
         b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
                 all.substring(0, keep) + text + all.substring(to));
         if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) {
-            problem("This field won't take braille typing");
+            problem(T.t("This field won't take braille typing"));
             return false;
         }
         s.setCursor(n, keep + text.length());
@@ -1061,7 +1061,7 @@ final class BrailleKeyboard {
 
     private void sayDeleted(String text) {
         if (secret() && !s.passwordsSpoken()) s.sounds.play(s.sounds.secureChar);
-        else say(ReaderService.spellIfShort(text.trim().isEmpty() ? text : text.trim()) + " deleted");
+        else say(ReaderService.spellIfShort(text.trim().isEmpty() ? text : text.trim()) + " " + T.t("deleted"));
     }
 
     // ---- sending ----
@@ -1088,7 +1088,7 @@ final class BrailleKeyboard {
             String all = secret() ? null : all();
             sendAskedAt = now;
             sound(s.sounds.brailleStep);
-            say("Send again to confirm" + (all == null || all.trim().isEmpty() ? "" : ": " + all));
+            say(T.t("Send again to confirm" + (all == null || all.trim().isEmpty() ? "" : ": " + all)));
             return;
         }
         sendAskedAt = 0;
@@ -1098,12 +1098,12 @@ final class BrailleKeyboard {
         ReaderService.Item button = sendButton();
         boolean pressed = button != null && press(button.node);
         if (!pressed && (multiLine() || !enter())) {
-            problem("No send button found");
+            problem(T.t("No send button found"));
             return;
         }
         s.markDirty();
         sound(s.sounds.brailleSend);
-        say(pressed ? "Send pressed" : "Entered");
+        say(T.t(pressed ? "Send pressed" : "Entered"));
         if (s.isOn(CLOSE_AFTER)) closeSoon();
     }
 

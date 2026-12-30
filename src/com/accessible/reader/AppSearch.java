@@ -42,7 +42,7 @@ final class AppSearch {
                 for (LauncherActivityInfo i : la.getActivityList(null, u)) {
                     App a = new App();
                     a.name = String.valueOf(i.getLabel());
-                    if (!u.equals(Process.myUserHandle())) a.name += ", work";
+                    if (!u.equals(Process.myUserHandle())) a.name += ", " + T.t("work");
                     a.component = i.getComponentName();
                     a.user = u;
                     out.add(a);

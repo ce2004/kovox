@@ -50,7 +50,7 @@ public class SettingsActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         page = getIntent().getIntExtra(EXTRA_PAGE, PAGE_SETTINGS);
-        setTitle(page == PAGE_CHANGELOG ? "What's new"
+        setTitle(T.t(page == PAGE_CHANGELOG ? "What's new"
                 : page == PAGE_ADVANCED ? "Advanced settings"
                 : page == PAGE_ROTOR ? "Configure rotor"
                 : page == PAGE_ROTOR_ORDER ? "Rotor order"
@@ -66,7 +66,7 @@ public class SettingsActivity extends Activity {
                 : page == PAGE_QUIET ? "Quiet apps"
                 : page == PAGE_GESTURES ? "Change gestures"
                 : page == PAGE_PRACTICE ? "Practice gestures"
-                : page == PAGE_WRITE ? typeName(getIntent().getStringExtra(EXTRA_TYPE)) : "Kovox settings");
+                : page == PAGE_WRITE ? typeName(getIntent().getStringExtra(EXTRA_TYPE)) : "Kovox settings"));
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
         screen.setFitsSystemWindows(true);
@@ -113,9 +113,9 @@ public class SettingsActivity extends Activity {
         try {
             startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     android.net.Uri.parse("package:" + getPackageName())));
-            s.speakQueued("Android needs you to allow installs from Kovox. Turn that on here, then go back");
+            s.speakQueued(T.t("Android needs you to allow installs from Kovox. Turn that on here, then go back"));
         } catch (Exception e) {
-            s.speakQueued("Allow installs from Kovox in Android settings, or automatic updates won't work");
+            s.speakQueued(T.t("Allow installs from Kovox in Android settings, or automatic updates won't work"));
         }
     }
 
@@ -168,7 +168,7 @@ public class SettingsActivity extends Activity {
         if (page != PAGE_PRACTICE || s == null) return;
         s.practiced = "";
         s.practicing = true;
-        s.speakQueued("Practice. Try any gesture. Scrub with two fingers, twice in a row, to finish");
+        s.speakQueued(T.t("Practice. Try any gesture. Scrub with two fingers, twice in a row, to finish"));
     }
 
     /** Also when a call comes in or the screen locks: gestures must never stay switched off. */
@@ -221,7 +221,7 @@ public class SettingsActivity extends Activity {
             public void run() {
                 ReaderService now = ReaderService.instance;
                 if (now != null && !isFinishing()) {
-                    now.speakQueued(showing.isEmpty() ? "Nothing found" : showing.size() == 1 ? "1 item" : showing.size() + " items");
+                    now.speakQueued(T.t(showing.isEmpty() ? "Nothing found" : showing.size() == 1 ? "1 item" : showing.size() + " items"));
                 }
             }
         };
@@ -347,7 +347,7 @@ public class SettingsActivity extends Activity {
         button("Hear it", new View.OnClickListener() {
             public void onClick(View v) {
                 String text = sound.getText().toString().trim();
-                s.speakOnce(text.isEmpty() ? "Type how to say it first" : text);
+                s.speakOnce(text.isEmpty() ? T.t("Type how to say it first") : text);
             }
         });
         button("Save", new View.OnClickListener() {
@@ -423,7 +423,7 @@ public class SettingsActivity extends Activity {
                 for (String[] g : Gestures.ALL) e.remove(Gestures.SETTING + g[0]);
                 e.apply();
                 refresh();
-                s.speak("Gestures back to normal");
+                s.speak(T.t("Gestures back to normal"));
             }
         });
     }
@@ -457,7 +457,7 @@ public class SettingsActivity extends Activity {
                         try (java.io.OutputStream out = getContentResolver().openOutputStream(file, "w")) {
                             out.write(Backup.save(s).getBytes("UTF-8"));
                         }
-                        s.speakQueued("Settings saved");
+                        s.speakQueued(T.t("Settings saved"));
                         return;
                     }
                     java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
@@ -476,10 +476,10 @@ public class SettingsActivity extends Activity {
                         }
                     });
                 } catch (org.json.JSONException e) {
-                    s.speakQueued("That isn't a Kovox settings file");
+                    s.speakQueued(T.t("That isn't a Kovox settings file"));
                 } catch (Exception e) {
                     android.util.Log.w(ReaderService.TAG, "backup", e);
-                    s.speakQueued(request == SAVE_FILE ? "Couldn't save the file" : "Couldn't read that file");
+                    s.speakQueued(T.t(request == SAVE_FILE ? "Couldn't save the file" : "Couldn't read that file"));
                 }
             }
         }.start();
@@ -501,7 +501,7 @@ public class SettingsActivity extends Activity {
         for (final String text : all) {
             add(new TextView(this), text).setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
-                    s.speakOnce(s.copy(text) ? "Copied" : "Couldn't copy that");
+                    s.speakOnce(T.t(s.copy(text) ? "Copied" : "Couldn't copy that"));
                 }
             });
         }
@@ -509,7 +509,7 @@ public class SettingsActivity extends Activity {
         button("Clear speech history", new View.OnClickListener() {
             public void onClick(View v) {
                 s.history.clear();
-                s.speakOnce("Cleared");
+                s.speakOnce(T.t("Cleared"));
                 finish();
             }
         });
@@ -534,7 +534,7 @@ public class SettingsActivity extends Activity {
 
     EditText field(String hint, int inputType, int limit) {
         EditText e = add(new EditText(this), "");
-        e.setHint(hint);
+        e.setHint(T.t(hint));
         e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | inputType);
         e.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(limit)});
         return e;
@@ -553,15 +553,15 @@ public class SettingsActivity extends Activity {
         final EditText reply = field("Your email, only if you want a reply",
                 android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, Feedback.MAX_REPLY);
         final String details = Feedback.phoneDetails(s.updater.installedVersion());
-        final String about = "Adds this to your message: " + details;
+        final String about = T.t("Adds this to your message: " + details);
         final Switch include = add(new Switch(this) {
             @Override
             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
                 super.onInitializeAccessibilityNodeInfo(n);
                 n.getExtras().putString(KEY_ABOUT, about);
             }
-        }, "Include phone details\n" + about);
-        include.setContentDescription("Include phone details");
+        }, T.t("Include phone details") + "\n" + about);
+        include.setContentDescription(T.t("Include phone details"));
         include.setChecked("bug".equals(type));
         final Button send = button("Send", null);
         send.setOnClickListener(new View.OnClickListener() {
@@ -604,7 +604,7 @@ public class SettingsActivity extends Activity {
 
     static void say(String text) {
         ReaderService s = ReaderService.instance;
-        if (s != null) s.speak(text);
+        if (s != null) s.speak(T.t(text));
     }
 
     void buildSettings() {
@@ -655,10 +655,12 @@ public class SettingsActivity extends Activity {
                 if (s == null) return;
                 RotorConfig.reset(s.prefs);
                 refresh();
-                s.speak("Rotor back to normal");
+                s.speak(T.t("Rotor back to normal"));
             }
         });
         heading("Speech");
+        row(Options.LANGUAGE,
+                "The language Kovox itself speaks. The rest of this menu changes when you open it again. Choose a voice for that language under TTS Voice");
         row("Speaking Rate",
                 "How fast Kovox talks");
         row("Pitch",
@@ -808,7 +810,7 @@ public class SettingsActivity extends Activity {
                 if (s == null) return;
                 s.braille.resetGestures();
                 refresh();
-                s.speak("Braille gestures back to normal");
+                s.speak(T.t("Braille gestures back to normal"));
             }
         });
     }
@@ -851,10 +853,12 @@ public class SettingsActivity extends Activity {
     }
 
     void buildChangelog() {
+        String only = "This list is only in English.";
+        if (!T.t(only).equals(only)) note(only);
         ReaderService s = ReaderService.instance;
         if (s != null && s.updater.available != null) {
             heading("Version " + s.updater.available.version + ", ready to install");
-            for (String line : s.updater.available.notes.split("\n")) note(line);
+            for (String line : s.updater.available.notes.split("\n")) plain(line);
         }
         // changes.txt: a version number on its own line, then one line per change
         try (BufferedReader r = new BufferedReader(new InputStreamReader(
@@ -862,7 +866,7 @@ public class SettingsActivity extends Activity {
             for (String line; (line = r.readLine()) != null; ) {
                 line = line.trim();
                 if (line.matches("\\d+\\.\\d+\\.\\d+")) heading("Version " + line);
-                else note(line);
+                else plain(line);
             }
         } catch (IOException e) {
             note("Couldn't read the changes");
@@ -883,7 +887,7 @@ public class SettingsActivity extends Activity {
     }
 
     Button button(String text, View.OnClickListener l) {
-        Button b = add(new Button(this), text);
+        Button b = add(new Button(this), T.t(text));
         b.setAllCaps(false);
         b.setOnClickListener(l);
         return b;
@@ -906,10 +910,15 @@ public class SettingsActivity extends Activity {
                 n.setCollectionItemInfo(AccessibilityNodeInfo.CollectionItemInfo.obtain(0, 1, 0, 1, true));
                 if (android.os.Build.VERSION.SDK_INT >= 28) n.setHeading(true);
             }
-        }, text);
+        }, T.t(text));
     }
 
     void note(String line) {
+        plain(T.t(line));
+    }
+
+    /** As it is, for the list of changes, which isn't translated. */
+    void plain(String line) {
         line = line.trim();
         if (line.startsWith("- ")) line = line.substring(2);
         if (!line.isEmpty()) add(new TextView(this), line);
@@ -920,14 +929,16 @@ public class SettingsActivity extends Activity {
     }
 
     void row(String setting, String label, String about) {
-        rows.add(add(new Row(this, setting, label, about), label));
+        rows.add(add(new Row(this, setting, T.t(label), T.t(about)), T.t(label)));
     }
 
     void toggle(String setting, String about) {
         toggle(setting, setting, about);
     }
 
-    void toggle(final String setting, String label, final String about) {
+    void toggle(final String setting, String english, String explained) {
+        final String label = explained.isEmpty() ? english : T.t(english);   // without one it is an app's name
+        final String about = T.t(explained);
         final Switch w = add(new Switch(this) {
             @Override
             public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo n) {
@@ -956,7 +967,7 @@ public class SettingsActivity extends Activity {
         ReaderService s = ReaderService.instance;
         if (s != null) for (Switch w : switches) w.setChecked(s.isOn((String) w.getTag()));
         if (updateButton != null && s != null && s.updater.available != null) {
-            updateButton.setText("Install version " + s.updater.available.version);
+            updateButton.setText(T.t("Install version " + s.updater.available.version));
         }
     }
 
@@ -975,7 +986,7 @@ public class SettingsActivity extends Activity {
         void refresh() {
             ReaderService s = ReaderService.instance;
             if (s == null) return;
-            String now = label + ", " + s.settingValue(setting);
+            String now = label + ", " + T.t(s.settingValue(setting));
             setText(about.isEmpty() ? now : now + "\n" + about);
             setContentDescription(now);   // the explanation is spoken last, from the extras
         }

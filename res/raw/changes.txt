@@ -1,3 +1,9 @@
+1.19.0
+- Kovox now speaks Brazilian Portuguese. O Kovox agora fala português do Brasil.
+- It follows your phone's language. To choose it yourself, use Kovox Language, in settings under Speech.
+- If the voice doesn't match the language, choose another one under TTS Voice.
+- Contracted braille and this list of changes are still only in English.
+
 1.18.4
 - Fingerprint readers under the screen should work while Kovox is on, on the lock screen and when an app asks for your finger. Before, Kovox caught the touch. This is best on Android 13 and later.
 - Slide your finger over the reader and Kovox tells you where it is. Then lift, and touch there.

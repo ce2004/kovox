@@ -21,7 +21,7 @@ final class SpeechText {
     static final int CAPS_WORD = 0, CAPS_PITCH = 1, CAPS_SOUND = 2;
 
     static String capital(char c, int how) {
-        return how == CAPS_WORD ? "cap " + c : how == CAPS_PITCH ? "" + HIGHER + c
+        return how == CAPS_WORD ? T.t("cap") + " " + c : how == CAPS_PITCH ? "" + HIGHER + c
                 : how == CAPS_SOUND ? "" + BLIP + c : String.valueOf(c);
     }
 

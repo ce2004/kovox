@@ -7,7 +7,7 @@ final class Options {
     static final String TYPES = "Item Types", PUNCTUATION = "Punctuation", CAPITALS = "Capital Letters",
             NUMBERS = "Numbers", ACTIONS = "Actions Available", ECHO = "Typing Echo", DELETED = "Deleted Text",
             PASSWORDS = "Speak Passwords", NOTIFICATIONS = "Speak Notifications", DETAIL = "Notification Detail",
-            VIBRATION = "Vibration Strength", DUCKING = "Audio Ducking Style";
+            VIBRATION = "Vibration Strength", DUCKING = "Audio Ducking Style", LANGUAGE = "Kovox Language";
 
     /** Name, saved as, which choice is normal, then the choices. */
     static final String[][] ALL = {
@@ -23,7 +23,11 @@ final class Options {
             {DETAIL, "notificationDetail", "0", "title and message", "app, title and message", "app and title", "app only"},
             {VIBRATION, "vibration", "2", "off", "light", "medium", "strong"},
             {DUCKING, "duckStyle", "0", "turns other sound down", "pauses other sound"},
+            {LANGUAGE, "kovoxLanguage", "0", "automatic", "English", "Portugu\u00eas do Brasil"},
     };
+
+    /** For the choices of LANGUAGE, in the same order. */
+    static final String[] LANGUAGE_CODES = {"", "en", "pt"};
 
     static String[] find(String name) {
         for (String[] o : ALL) if (o[0].equals(name)) return o;

@@ -151,6 +151,11 @@ public class ReaderService extends AccessibilityService {
             "button", "image", "switch button", "check box", "radio button",
             "adjustable", "pop up button"));
 
+    static boolean bareRole(String label) {
+        for (String r : BARE_ROLES) if (T.t(r).equals(label)) return true;
+        return false;
+    }
+
     Handler main;
     Handler work;
     HandlerThread workThread;
@@ -324,8 +329,32 @@ public class ReaderService extends AccessibilityService {
     // lifecycle
     // ------------------------------------------------------------------
 
+    private String language = "en";
+
+    /** The language of Kovox's own words, see T. */
+    private void loadLanguage() {
+        int pick = option(Options.LANGUAGE);
+        String phone = android.content.res.Resources.getSystem().getConfiguration().getLocales().get(0).getLanguage();
+        String to = pick == 0 ? phone : Options.LANGUAGE_CODES[pick];
+        // a translation is a file in res/raw named by its language, such as pt.txt
+        int file = to.equals("en") ? 0 : getResources().getIdentifier(to, "raw", getPackageName());
+        if (file == 0) to = "en";
+        if (to.equals(language)) return;
+        language = to;
+        T.english();
+        if (file != 0) {
+            try {
+                T.load(new java.io.InputStreamReader(getResources().openRawResource(file), "UTF-8"));
+            } catch (Exception e) {
+                Log.w(TAG, "language", e);
+            }
+        }
+        markDirty();   // items keep the words they were found with
+    }
+
     /** Everything kept in a field. Again after loading a backup. */
     private void loadSettings() {
+        loadLanguage();
         rate = prefs.getFloat("rate", 1.6f);
         pitch = prefs.getFloat("pitch", 1.0f);
         speechVolume = prefs.getFloat("speechVolume", 1.0f);
@@ -359,7 +388,7 @@ public class ReaderService extends AccessibilityService {
         history.keep(historySize());
         sounds.level = soundVolume() / 100f;
         restartDucking();
-        startSpeech(say);
+        startSpeech(T.t(say));
         markDirty();
     }
 
@@ -395,7 +424,7 @@ public class ReaderService extends AccessibilityService {
         if (version.equals(lastVersion)) {
             startSpeech();
         } else if (screenIsOn()) {
-            startSpeech("Kovox updated to version " + version);
+            startSpeech(T.t("Kovox updated to version " + version));
         } else {
             // an automatic update, with the phone in a pocket or on a nightstand: come back
             // silently and say it at the next unlock
@@ -458,11 +487,12 @@ public class ReaderService extends AccessibilityService {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        if (prefs != null) loadLanguage();
         int now = screenOrientation();
         if (now == lastOrientation) return;
         lastOrientation = now;
         // with auto-rotate off, an announcement sounds as if it had been switched back on
-        if (autoRotateOn()) speak(now == Configuration.ORIENTATION_LANDSCAPE ? "Landscape" : "Portrait");
+        if (autoRotateOn()) speak(T.t(now == Configuration.ORIENTATION_LANDSCAPE ? "Landscape" : "Portrait"));
     }
 
     /** From the screen's real size: a service's own Configuration can change without it turning. */
@@ -554,7 +584,7 @@ public class ReaderService extends AccessibilityService {
             unbindCleanupDone = false;
             Bundle params = new Bundle();
             params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, speechVolume);
-            tts.speak("Kovox off", TextToSpeech.QUEUE_FLUSH, params, "off");
+            tts.speak(T.t("Kovox off"), TextToSpeech.QUEUE_FLUSH, params, "off");
             main.postDelayed(unbindCleanup, 1500);
         } else {
             unbindCleanup.run();
@@ -589,7 +619,7 @@ public class ReaderService extends AccessibilityService {
                 markDirty();
                 startVoiceProbe();
                 if (updatedQuietly != null && ttsReady) {
-                    testThenSpeak(updatedQuietly, 6000);
+                    testThenSpeak(T.t(updatedQuietly), 6000);
                     updatedQuietly = null;
                 }
                 return;
@@ -602,7 +632,7 @@ public class ReaderService extends AccessibilityService {
             undoVolumeKey();   // power was pressed during a volume press
             braille.close(false);
             sounds.play(sounds.screenOff);
-            if (isOn(SCREEN_OFF)) speakQueued("Screen locked");
+            if (isOn(SCREEN_OFF)) speakQueued(T.t("Screen locked"));
             main.postDelayed(new Runnable() {   // once it has locked, make way for the fingerprint reader
                 public void run() {
                     markDirty();
@@ -624,12 +654,12 @@ public class ReaderService extends AccessibilityService {
             BatteryManager bm = (BatteryManager) getSystemService(Context.BATTERY_SERVICE);
             int pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
             if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
-                speakQueued("Plugged in, charging, " + pct + " percent");
+                speakQueued(T.t("Plugged in, charging, " + pct + " percent"));
             } else if (Intent.ACTION_POWER_DISCONNECTED.equals(action)) {
-                speakQueued("Unplugged, " + pct + " percent");
+                speakQueued(T.t("Unplugged, " + pct + " percent"));
             } else if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(action)) {
                 PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                speakQueued(pm.isPowerSaveMode() ? "Battery saver on" : "Battery saver off");
+                speakQueued(T.t(pm.isPowerSaveMode() ? "Battery saver on" : "Battery saver off"));
             }
         }
     };
@@ -677,7 +707,7 @@ public class ReaderService extends AccessibilityService {
             int max = am.getStreamMaxVolume(stream);
             int pct = max > 0 ? Math.round(cur * 100f / max) : 0;
             sounds.play(sounds.volumeChange);
-            speakQueued(name + " volume " + pct + " percent");
+            speakQueued(T.t(name + " volume " + pct + " percent"));
         }
     };
 
@@ -721,7 +751,7 @@ public class ReaderService extends AccessibilityService {
                 preferredTtsEngine = ttsEngine;
                 e.putString("ttsEngine", ttsEngine == null ? "" : ttsEngine);
                 e.apply();
-                startSpeech("Settings changed");
+                startSpeech(T.t("Settings changed"));
                 return;
             }
             // The gesture-timing settings screen (GestureSettingsActivity) sends these as the
@@ -740,7 +770,7 @@ public class ReaderService extends AccessibilityService {
                 tts.setSpeechRate(rate);
                 tts.setPitch(pitch);
             }
-            if (!timingOnly) speak("Settings changed");
+            if (!timingOnly) speak(T.t("Settings changed"));
         }
     };
 
@@ -749,7 +779,7 @@ public class ReaderService extends AccessibilityService {
     // ------------------------------------------------------------------
 
     void startSpeech() {
-        startSpeech("Kovox on");
+        startSpeech(T.t("Kovox on"));
     }
 
     /** Temporary diagnostic (2026-11-29): a persistent, on-device log for the TTS connect/retry
@@ -815,7 +845,7 @@ public class ReaderService extends AccessibilityService {
                         diagLog("giving up for now on " + ttsEngine + " wasPreferred=" + wasPreferred);
                         ttsFailCount = 0;
                         ttsEngine = null;
-                        startSpeech("Couldn't connect to that engine. Falling back to the device default for now.");
+                        startSpeech(T.t("Couldn't connect to that engine. Falling back to the device default for now."));
                         if (wasPreferred) startVoiceProbe();
                         return;
                     }
@@ -993,7 +1023,7 @@ public class ReaderService extends AccessibilityService {
         voiceProbeGeneration++;
         if (ttsVoices.isEmpty()) loadTtsVoices();
         if (ttsVoices.isEmpty()) {
-            speak("No voices available");
+            speak(T.t("No voices available"));
             return;
         }
         android.speech.tts.Voice current = null;
@@ -1009,7 +1039,7 @@ public class ReaderService extends AccessibilityService {
             tts.setVoice(chosen);
         } catch (Exception e) {
             Log.w(TAG, "cycleTtsVoice", e);
-            speak("Can't use that voice");
+            speak(T.t("Can't use that voice"));
             return;
         }
         ttsVoiceName = chosen.getName();
@@ -1021,8 +1051,8 @@ public class ReaderService extends AccessibilityService {
         // with no connection) silently do nothing at all. If it doesn't, this automatically falls
         // back to the last voice confirmed to work, so a bad pick can never leave Reader fully
         // silent - you're free to keep flicking through the rest from wherever it lands.
-        testThenSpeak(chosen.getLocale().getDisplayName() + ", " + chosen.getName()
-                + (chosen.isNetworkConnectionRequired() ? ", needs network" : ""));
+        testThenSpeak(T.t(chosen.getLocale().getDisplayName() + ", " + chosen.getName()
+                + (chosen.isNetworkConnectionRequired() ? ", needs network" : "")));
     }
 
     /** The installed engines offered on the rotor's "TTS Engine" setting, found the same way the
@@ -1167,20 +1197,20 @@ public class ReaderService extends AccessibilityService {
                 + " lastWorkingEngine=" + lastWorkingEngine);
         String failedLabel = voiceUnderTest != null
                 ? voiceUnderTest.getLocale().getDisplayName() + ", " + voiceUnderTest.getName()
-                : "That voice";
+                : T.t("That voice");
         if (lastWorkingVoice == null) {
             // Nothing confirmed working yet this session (e.g. a cold start before first unlock) -
             // fall through to the same safe, local-voice auto-pick startSpeech() already uses on
             // every connect, rather than giving up with no speech at all.
             pickBestVoice();
-            speak(failedLabel + " didn't work. Using a fallback voice for now");
+            speak(T.t(failedLabel + " didn't work. Using a fallback voice for now"));
             if (failureWasPreferred) startVoiceProbe();
             return;
         }
         if (!java.util.Objects.equals(ttsEngine, lastWorkingEngine)) {
             ttsEngine = lastWorkingEngine;
             ttsVoiceName = lastWorkingVoice.getName();
-            startSpeech(failedLabel + " didn't work. Back to the last working voice");
+            startSpeech(T.t(failedLabel + " didn't work. Back to the last working voice"));
             if (failureWasPreferred) startVoiceProbe();
             return;
         }
@@ -1189,8 +1219,8 @@ public class ReaderService extends AccessibilityService {
         } catch (Exception ignored) {
         }
         ttsVoiceName = lastWorkingVoice.getName();
-        speak(failedLabel + " didn't work. Back to " + lastWorkingVoice.getLocale().getDisplayName()
-                + ", " + lastWorkingVoice.getName());
+        speak(T.t(failedLabel + " didn't work. Back to " + lastWorkingVoice.getLocale().getDisplayName()
+                + ", " + lastWorkingVoice.getName()));
         if (failureWasPreferred) startVoiceProbe();
     }
 
@@ -1241,7 +1271,7 @@ public class ReaderService extends AccessibilityService {
         if (!java.util.Objects.equals(ttsEngine, preferredTtsEngine)) {
             // The preferred ENGINE itself isn't even the current one - needs a reconnect, not
             // just a voice probe; its own onInit success path starts a fresh probe if needed.
-            startSpeech("Your preferred voice is back");
+            startSpeech(T.t("Your preferred voice is back"));
             return;
         }
         if (preferredTtsVoiceName == null) return;   // nothing specific to probe for
@@ -1256,7 +1286,7 @@ public class ReaderService extends AccessibilityService {
                     // still in the engine's list, so it would silently "succeed" at applying the
                     // wrong voice) instead of the one just confirmed to actually exist now.
                     ttsVoiceName = preferredTtsVoiceName;
-                    startSpeech("Your preferred voice is back");
+                    startSpeech(T.t("Your preferred voice is back"));
                     return;
                 }
                 long delay = Math.min(60000, 3000L << Math.min(attempt, 5));
@@ -1680,13 +1710,13 @@ public class ReaderService extends AccessibilityService {
         int to = i + (down ? -1 : 1);
         if (to < 0 || to >= sizes.length) {
             boundary();
-            speakOnce(settingValue(HISTORY_SIZE));
+            speakOnce(T.t(settingValue(HISTORY_SIZE)));
             return;
         }
         prefs.edit().putInt("historySize", sizes[to]).apply();
         history.keep(sizes[to]);
         historyAt = -1;
-        speakOnce(settingValue(HISTORY_SIZE));
+        speakOnce(T.t(settingValue(HISTORY_SIZE)));
     }
 
     /** Never keeps typing, on-screen keyboard keys, or what is touched on the lock screen. */
@@ -1704,14 +1734,14 @@ public class ReaderService extends AccessibilityService {
 
     private void historyStep(boolean down) {
         if (isKeyguardLocked()) {
-            speakOnce("Unlock to hear speech history");
+            speakOnce(T.t("Unlock to hear speech history"));
             return;
         }
         if (historyAt < 0) historyShown = history.all();
         int to = historyAt + (down ? -1 : 1);
         if (historyShown.isEmpty() || to < 0 || to >= historyShown.size()) {
             boundary();
-            if (historyShown.isEmpty()) speakOnce(historySize() == 0 ? "Speech history is off" : "Nothing yet");
+            if (historyShown.isEmpty()) speakOnce(T.t(historySize() == 0 ? "Speech history is off" : "Nothing yet"));
             return;
         }
         historyAt = to;
@@ -1721,12 +1751,12 @@ public class ReaderService extends AccessibilityService {
 
     void copyLastSpoken() {
         if (isKeyguardLocked()) {
-            speakOnce("Unlock to copy speech");
+            speakOnce(T.t("Unlock to copy speech"));
             return;
         }
         List<String> all = history.all();
-        if (all.isEmpty()) speakOnce(historySize() == 0 ? "Speech history is off" : "Nothing to copy yet");
-        else speakOnce(copy(all.get(0)) ? "Copied. " + all.get(0) : "Couldn't copy that");
+        if (all.isEmpty()) speakOnce(T.t(historySize() == 0 ? "Speech history is off" : "Nothing to copy yet"));
+        else speakOnce(T.t(copy(all.get(0)) ? "Copied. " + all.get(0) : "Couldn't copy that"));
     }
 
     boolean copy(String text) {
@@ -1971,7 +2001,7 @@ public class ReaderService extends AccessibilityService {
         int pct = stepVolume(which, !up);
         haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.3f);
         sounds.play(sounds.volumeChange);
-        speak(pct < 0 ? "Can't adjust " + which.toLowerCase() + " volume" : (volumesCombined(which) ? "Volume " : which + " volume ") + pct + " percent");
+        speak(T.t(pct < 0 ? "Can't adjust " + which.toLowerCase() + " volume" : (volumesCombined(which) ? "Volume " : which + " volume ") + pct + " percent"));
     }
 
     /** What the volume buttons can be set to control. */
@@ -2621,8 +2651,8 @@ public class ReaderService extends AccessibilityService {
                             sounds.play(stage == 1 ? sounds.tone1 : stage == 2 ? sounds.tone2 : sounds.tone3);
                             haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
                             if (stage == 1) stopSpeech();
-                            else if (edge == 1) speak(stage == 2 ? "Home" : "App switcher");
-                            else speak(stage == 2 ? "Notifications" : "Quick settings");
+                            else if (edge == 1) speak(T.t(stage == 2 ? "Home" : "App switcher"));
+                            else speak(T.t(stage == 2 ? "Notifications" : "Quick settings"));
                         }
                         return true;
                     }
@@ -2891,11 +2921,11 @@ public class ReaderService extends AccessibilityService {
             case "next page": scroll(true, true); return;
             case "previous page": scroll(false, true); return;
             case "position": speakPosition(); return;
-            case "time and battery": speak(statusLine()); return;
+            case "time and battery": speak(T.t(statusLine())); return;
             case "screen curtain": toggleCurtain(); return;
             case "braille screen input":
                 if (isOn(BrailleKeyboard.ENABLED)) braille.requestOpen(false);
-                else speak("Braille screen input is off in settings");
+                else speak(T.t("Braille screen input is off in settings"));
                 return;
             case "back": global(GLOBAL_ACTION_BACK); return;
             case "home": global(GLOBAL_ACTION_HOME); return;
@@ -2905,7 +2935,7 @@ public class ReaderService extends AccessibilityService {
             case "lock the screen":
             case "take a screenshot":
                 if (Build.VERSION.SDK_INT < 28) {
-                    speak("That needs Android 9 or later");
+                    speak(T.t("That needs Android 9 or later"));
                     return;
                 }
                 performGlobalAction(action.startsWith("lock") ? GLOBAL_ACTION_LOCK_SCREEN : GLOBAL_ACTION_TAKE_SCREENSHOT);
@@ -2956,7 +2986,7 @@ public class ReaderService extends AccessibilityService {
         Rect finger = fingerSpot;
         if (finger != null && finger.contains((int) x, (int) y)) {
             // the reader only takes a finger that starts there
-            if (!overFinger) speak("Fingerprint reader. Lift your finger, then touch here");
+            if (!overFinger) speak(T.t("Fingerprint reader. Lift your finger, then touch here"));
             overFinger = true;
             return;
         }
@@ -3053,7 +3083,7 @@ public class ReaderService extends AccessibilityService {
                 }
             }
         });
-        if (say && BARE_ROLES.contains(it.label)) recheckLabel(it, 0);
+        if (say && bareRole(it.label)) recheckLabel(it, 0);
     }
 
     /** Some rows (e.g. a Settings item whose summary line loads async) briefly expose nothing
@@ -3089,7 +3119,7 @@ public class ReaderService extends AccessibilityService {
         int how = option(Options.ACTIONS);
         if (!it.hasActions || how == 2) return it.label;
         sounds.play(sounds.actionsAvailable);
-        return how == 1 ? it.label : it.label + SpeechText.AND + "actions available";
+        return how == 1 ? it.label : it.label + SpeechText.AND + T.t("actions available");
     }
 
     private String hint(Item it) {
@@ -3099,7 +3129,7 @@ public class ReaderService extends AccessibilityService {
                 : it.node.isCheckable() ? "Double tap to switch"
                 : it.node.isClickable() ? "Double tap to activate" : "";
         if (it.node.isLongClickable() && !it.editable) say += (say.isEmpty() ? "D" : ", or d") + "ouble tap and hold for more";
-        return say;
+        return T.t(say);
     }
 
     /** "3 of 12", or nothing outside a list. */
@@ -3112,8 +3142,8 @@ public class ReaderService extends AccessibilityService {
             AccessibilityNodeInfo.CollectionInfo col = parent == null ? null : parent.getCollectionInfo();
             if (col == null) return "";
             int rows = col.getRowCount(), columns = col.getColumnCount();
-            if (rows > 1 && ci.getRowIndex() >= 0) return (ci.getRowIndex() + 1) + " of " + rows;
-            return columns > 1 && ci.getColumnIndex() >= 0 ? (ci.getColumnIndex() + 1) + " of " + columns : "";
+            if (rows > 1 && ci.getRowIndex() >= 0) return T.t((ci.getRowIndex() + 1) + " of " + rows);
+            return columns > 1 && ci.getColumnIndex() >= 0 ? T.t((ci.getColumnIndex() + 1) + " of " + columns) : "";
         }
         return "";
     }
@@ -3144,7 +3174,7 @@ public class ReaderService extends AccessibilityService {
                     Log.i(TAG, "diag recheckLabel attempt=" + attempt + " abandoned, nothing current");
                     return;
                 }
-                if (target != it && !BARE_ROLES.contains(target.label)) {
+                if (target != it && !bareRole(target.label)) {
                     Log.i(TAG, "diag recheckLabel attempt=" + attempt + " abandoned, current moved to a real item");
                     return;
                 }
@@ -3158,7 +3188,7 @@ public class ReaderService extends AccessibilityService {
                 String fresh = ok ? describe(target.node) : "<refresh failed>";
                 Log.i(TAG, "diag recheckLabel attempt=" + attempt + " refreshOk=" + ok + " fresh=\"" + logPreview(fresh) + "\"");
                 if (!ok) return;
-                if (!fresh.isEmpty() && !BARE_ROLES.contains(fresh) && !fresh.equals(target.label)) {
+                if (!fresh.isEmpty() && !bareRole(fresh) && !fresh.equals(target.label)) {
                     target.label = fresh;
                     speak(fresh);
                     return;
@@ -3400,7 +3430,7 @@ public class ReaderService extends AccessibilityService {
         }
         if (!isOn("Rotor Wraps Around") && (to < 0 || to >= o.size())) {
             boundary();
-            speakOnce(rotor);
+            speakOnce(T.t(rotor));
             return;
         }
         i = (to + o.size()) % o.size();
@@ -3412,12 +3442,12 @@ public class ReaderService extends AccessibilityService {
         editAt = -1;
         if (isOn("Rotor Sounds")) sounds.play(clockwise ? sounds.rotorRight : sounds.rotorLeft);
         if (isOn("Rotor Vibration")) haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.5f);
-        String say = rotor;
+        String say = T.t(rotor);
         if (isOn("Speak Rotor Values")) {
             String value = rotorValue(rotor);
-            if (!value.isEmpty()) say += ", " + value;
+            if (!value.isEmpty()) say += ", " + T.t(value);
         }
-        if (isOn("Speak Rotor Position")) say += ", " + (i + 1) + " of " + o.size();
+        if (isOn("Speak Rotor Position")) say += ", " + T.t((i + 1) + " of " + o.size());
         speakOnce(say);
         main.removeCallbacks(openSettingsTask);
         if ("Settings".equals(rotor)) main.postDelayed(openSettingsTask, settingsDwellMs());
@@ -3541,7 +3571,7 @@ public class ReaderService extends AccessibilityService {
             int next = down ? (pos + 1) % n : (pos - 1 + n) % n;
             actionIndex = next == size ? -1 : next;
             haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f);
-            speak(next == size ? "Activate, default" : acts.get(next).getLabel().toString());
+            speak(next == size ? T.t("Activate, default") : acts.get(next).getLabel().toString());
             return;
         }
         switch (rotor) {
@@ -3595,14 +3625,15 @@ public class ReaderService extends AccessibilityService {
         if (option != null) {
             prefs.edit().putInt(option[1], Options.step(option, option(name), down)).apply();
             if (Options.DUCKING.equals(name)) restartDucking();
+            if (Options.LANGUAGE.equals(name)) loadLanguage();
             if (Options.VIBRATION.equals(name)) haptic(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.5f);
-            speak(settingValue(name));
+            speak(T.t(settingValue(name)));
             return;
         }
         if (name.startsWith(Gestures.SETTING)) {
             String g = name.substring(Gestures.SETTING.length());
             prefs.edit().putString(name, Gestures.step(gestureAction(g), down)).apply();
-            speak(gestureAction(g));
+            speak(T.t(gestureAction(g)));
             return;
         }
         switch (name) {
@@ -3612,7 +3643,7 @@ public class ReaderService extends AccessibilityService {
             case "Rotor Turn Amount":
                 prefs.edit().putInt("rotorStepDegrees",
                         Math.max(10, Math.min(90, rotorStepDegrees() + (down ? -5 : 5)))).apply();
-                speak(rotorStepDegrees() + " degrees");
+                speak(T.t(rotorStepDegrees() + " degrees"));
                 return;
             case "Settings Menu Delay":
                 adjustTimingMs("settingsDwellMs", settingsDwellMs(), 250, 250, 3000, down);
@@ -3626,7 +3657,7 @@ public class ReaderService extends AccessibilityService {
                 sounds.level = to / 100f;
                 if (to == now) boundary();
                 else sounds.play(sounds.select);
-                speak(settingValue(name));
+                speak(T.t(settingValue(name)));
                 return;
             }
             case HISTORY_SIZE:
@@ -3645,31 +3676,31 @@ public class ReaderService extends AccessibilityService {
                 pitch = Math.max(5, Math.min(20, Math.round(pitch * 10) + (down ? -1 : 1))) / 10f;
                 prefs.edit().putFloat("pitch", pitch).apply();
                 if (ttsReady) tts.setPitch(pitch);
-                speak("Pitch " + settingValue(name));
+                speak(T.t("Pitch " + settingValue(name)));
                 return;
             case "Speaking Rate": {
                 rate = Math.max(0.5f, Math.min(4f, rate + (down ? -0.1f : 0.1f)));
                 prefs.edit().putFloat("rate", rate).apply();
                 if (ttsReady) tts.setSpeechRate(rate);
                 int pct = Math.round((rate - 0.5f) / 3.5f * 100f);
-                speak("Speaking rate " + pct + " percent");
+                speak(T.t("Speaking rate " + pct + " percent"));
                 return;
             }
             case "Typing Mode":
                 touchTyping = !touchTyping;
                 prefs.edit().putBoolean("touchTyping", touchTyping).apply();
-                speak(touchTyping ? "Touch typing" : "Standard typing");
+                speak(T.t(touchTyping ? "Touch typing" : "Standard typing"));
                 return;
             case "Audio Ducking":
                 duckAudio = !duckAudio;
                 prefs.edit().putBoolean("duckAudio", duckAudio).apply();
                 if (!duckAudio) releaseDuckFocusCheck.run();
-                speak(duckAudio ? "Audio ducking on" : "Audio ducking off");
+                speak(T.t(duckAudio ? "Audio ducking on" : "Audio ducking off"));
                 return;
             case "Auto Scroll Position":
                 autoScrollPosition = !autoScrollPosition;
                 prefs.edit().putBoolean("autoScrollPosition", autoScrollPosition).apply();
-                speak(autoScrollPosition ? "Auto scroll position on" : "Auto scroll position off");
+                speak(T.t(autoScrollPosition ? "Auto scroll position on" : "Auto scroll position off"));
                 return;
             // The "wait to see if you're about to do more" timing - recognizing a multi-tap,
             // split tap or long press is fundamentally impossible without waiting at least this
@@ -3728,7 +3759,7 @@ public class ReaderService extends AccessibilityService {
             default:
                 if (!name.startsWith(ROTOR_ORDER)) return;
                 String choice = name.substring(ROTOR_ORDER.length());
-                if (RotorConfig.move(prefs, choice, down)) speak(rotorPlace(choice));
+                if (RotorConfig.move(prefs, choice, down)) speak(T.t(rotorPlace(choice)));
                 else boundary();
         }
     }
@@ -3847,7 +3878,7 @@ public class ReaderService extends AccessibilityService {
     void openSettings() {
         main.removeCallbacks(openSettingsTask);
         if (isKeyguardLocked()) {
-            speak("Unlock to open settings");
+            speak(T.t("Unlock to open settings"));
             return;
         }
         // leave the rotor on something useful, so flicking in the menu doesn't reopen it
@@ -3860,7 +3891,7 @@ public class ReaderService extends AccessibilityService {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         } catch (Exception e) {
             Log.w(TAG, "openSettings", e);
-            speak("Couldn't open settings");
+            speak(T.t("Couldn't open settings"));
         }
     }
 
@@ -3876,7 +3907,7 @@ public class ReaderService extends AccessibilityService {
     long adjustTimingMs(String prefKey, long current, long step, long min, long max, boolean down) {
         long v = Math.max(min, Math.min(max, current + (down ? -step : step)));
         prefs.edit().putLong(prefKey, v).apply();
-        speak(v + " milliseconds");
+        speak(T.t(v + " milliseconds"));
         return v;
     }
 
@@ -3885,7 +3916,7 @@ public class ReaderService extends AccessibilityService {
     void adjustVolume(String which, boolean down) {
         int pct = stepVolume(which, down);
         sounds.play(sounds.volumeChange);
-        speak(pct < 0 ? "Can't adjust that volume" : pct + " percent");
+        speak(T.t(pct < 0 ? "Can't adjust that volume" : pct + " percent"));
     }
 
     /** Switches Reader's own speech engine, independent of whatever Android's system default
@@ -3910,7 +3941,7 @@ public class ReaderService extends AccessibilityService {
         ttsEngine = chosen.packageName;
         preferredTtsEngine = ttsEngine;
         prefs.edit().putString("ttsEngine", ttsEngine == null ? "" : ttsEngine).apply();
-        startSpeech(chosen.label);
+        startSpeech(T.t(chosen.label));
     }
 
     /** The text field being edited: the selected item, or the one the keyboard is typing into. */
@@ -3976,10 +4007,10 @@ public class ReaderService extends AccessibilityService {
         if (!setCursor(n, to)) return false;
         sounds.play(sounds.insertionPoint);
         String passed = s.substring(from, to);
-        if (to == 0) speak("Insertion point at start");
+        if (to == 0) speak(T.t("Insertion point at start"));
         // only punctuation or spaces were left after the last word
         else if (words && forward && from == 0 && !Character.isLetterOrDigit(s.codePointBefore(to)))
-            speak("Insertion point at end");
+            speak(T.t("Insertion point at end"));
         else {
             speak(spellIfShort(passed));
             phoneticLater(passed);
@@ -4007,7 +4038,7 @@ public class ReaderService extends AccessibilityService {
         AccessibilityNodeInfo n = editTarget();
         if (n == null) {
             boundary();
-            speakOnce("Double tap a text field first");
+            speakOnce(T.t("Double tap a text field first"));
             return;
         }
         String s = typedText(n);
@@ -4015,7 +4046,7 @@ public class ReaderService extends AccessibilityService {
         int to = Math.max(n.getTextSelectionStart(), n.getTextSelectionEnd());
         if (from < 0 || to > s.length()) {
             boundary();
-            speakOnce("Can't select in this field");
+            speakOnce(T.t("Can't select in this field"));
             return;
         }
         int anchor = n.equals(selectedIn) && from == selectFrom && to == selectTo ? selectAnchor : from;
@@ -4027,7 +4058,7 @@ public class ReaderService extends AccessibilityService {
         }
         if (!setSelection(n, Math.min(anchor, now), Math.max(anchor, now))) {
             boundary();
-            speakOnce("Can't select in this field");
+            speakOnce(T.t("Can't select in this field"));
             return;
         }
         selectedIn = n;
@@ -4035,15 +4066,15 @@ public class ReaderService extends AccessibilityService {
         selectFrom = Math.min(anchor, now);
         selectTo = Math.max(anchor, now);
         sounds.play(sounds.insertionPoint);
-        speakOnce(spellIfShort(s.substring(Math.min(lead, now), Math.max(lead, now)))
-                + (Math.abs(now - anchor) > Math.abs(lead - anchor) ? " selected" : " unselected"));
+        speakOnce(T.t(spellIfShort(s.substring(Math.min(lead, now), Math.max(lead, now)))
+                + (Math.abs(now - anchor) > Math.abs(lead - anchor) ? " selected" : " unselected")));
     }
 
     private void editStep(boolean down) {
         AccessibilityNodeInfo n = editTarget();
         if (n == null) {
             boundary();
-            speakOnce("Double tap a text field first");
+            speakOnce(T.t("Double tap a text field first"));
             return;
         }
         if (editAt < 0) {
@@ -4055,13 +4086,13 @@ public class ReaderService extends AccessibilityService {
         int count = editShown.length;
         editAt = editAt < 0 ? (down ? 0 : count - 1) : (editAt + (down ? 1 : count - 1)) % count;
         haptic(VibrationEffect.Composition.PRIMITIVE_TICK, 0.35f);
-        speakOnce(editShown[editAt]);
+        speakOnce(T.t(editShown[editAt]));
     }
 
     private void edit(String what) {
         AccessibilityNodeInfo n = editTarget();
         if (n == null) {
-            speakOnce("Double tap a text field first");
+            speakOnce(T.t("Double tap a text field first"));
             return;
         }
         String s = typedText(n);
@@ -4076,12 +4107,12 @@ public class ReaderService extends AccessibilityService {
                 say = "Copied";
                 break;
             case "Cut":
-                speakOnce("Cut");   // first, so it doesn't cut off the text being read back
+                speakOnce(T.t("Cut"));   // first, so it doesn't cut off the text being read back
                 done = n.performAction(AccessibilityNodeInfo.ACTION_CUT);
                 say = "";
                 break;
             case "Paste":
-                speakOnce("Pasted");
+                speakOnce(T.t("Pasted"));
                 done = n.performAction(AccessibilityNodeInfo.ACTION_PASTE);
                 say = "";
                 break;
@@ -4101,11 +4132,11 @@ public class ReaderService extends AccessibilityService {
         }
         if (!done) {
             boundary();
-            speakOnce(what + " didn't work here");
+            speakOnce(T.t(what + " didn't work here"));
             return;
         }
         activated();
-        if (!say.isEmpty()) speakOnce(say);
+        if (!say.isEmpty()) speakOnce(T.t(say));
     }
 
     // ---- item chooser ----
@@ -4136,13 +4167,13 @@ public class ReaderService extends AccessibilityService {
         work.post(new Runnable() {
             public void run() {
                 if (isKeyguardLocked()) {
-                    speak("Unlock to use the item chooser");
+                    speak(T.t("Unlock to use the item chooser"));
                     return;
                 }
                 chooserItems = screenItems();
                 if (chooserItems.isEmpty()) {
                     boundary();
-                    speak("Nothing to choose from");
+                    speak(T.t("Nothing to choose from"));
                     return;
                 }
                 openPage(new Intent(ReaderService.this, SettingsActivity.class)
@@ -4164,7 +4195,7 @@ public class ReaderService extends AccessibilityService {
                     }
                 } catch (Exception e) {
                     Log.w(TAG, "openPage", e);
-                    speak("Couldn't open that");
+                    speak(T.t("Couldn't open that"));
                 }
             }
         });
@@ -4201,7 +4232,7 @@ public class ReaderService extends AccessibilityService {
                         Item found = chosenIn(snapshot);
                         chosen = null;
                         if (found != null) setCurrent(found, true);
-                        else speak("That item is gone");
+                        else speak(T.t("That item is gone"));
                     }
                 }, pageClosing ? 1200 : 0);
             }
@@ -4224,7 +4255,7 @@ public class ReaderService extends AccessibilityService {
                 }
                 if (problem != null) {
                     boundary();
-                    speak(problem);
+                    speak(T.t(problem));
                     return;
                 }
                 openPage(new Intent(ReaderService.this, SettingsActivity.class)
@@ -4250,7 +4281,7 @@ public class ReaderService extends AccessibilityService {
                 && now - practicedAt < 1000;   // one long drag, not many
         practicedAt = now;
         practiced = gesture;
-        if (!again) speakOnce(gesture + ". " + does);
+        if (!again) speakOnce(T.t(gesture) + ". " + T.t(does));
         return true;
     }
 
@@ -4258,13 +4289,13 @@ public class ReaderService extends AccessibilityService {
     void practiceScrub() {
         if (!"scrub".equals(practiced)) {
             practiced = "scrub";
-            speakOnce("Two-Finger Scrub. " + Gestures.explain(gestureAction("Two-Finger Scrub")) + ". Do it again now to stop practicing");
+            speakOnce(T.t("Two-Finger Scrub") + ". " + T.t(Gestures.explain(gestureAction("Two-Finger Scrub"))) + ". " + T.t("Do it again now to stop practicing"));
             return;
         }
         practicing = false;
         practiced = "";
         if (SettingsActivity.showing != null) SettingsActivity.showing.finish();
-        speak("Practice finished");
+        speak(T.t("Practice finished"));
     }
 
     boolean jumpedToEnd = true;   // only used where a field won't say where its cursor is
@@ -4277,7 +4308,7 @@ public class ReaderService extends AccessibilityService {
         if (len > 0 && !setCursor(n, toEnd ? len : 0)) return false;
         jumpedToEnd = toEnd;
         activated();
-        speak("Text field, is editing, insertion point at " + (toEnd ? "end" : "start"));
+        speak(T.t("Text field, is editing, insertion point at " + (toEnd ? "end" : "start")));
         return true;
     }
 
@@ -4314,7 +4345,7 @@ public class ReaderService extends AccessibilityService {
                 fieldOpeningUntil = f == null ? 0 : SystemClock.uptimeMillis() + 400;
                 if (f == null || braille.open) return;
                 String say = describeField(f, true), place = cursorPlace(f);
-                speak(place.isEmpty() ? say : say + ", " + place);
+                speak(place.isEmpty() ? say : say + ", " + T.t(place));
             }
         }, 350);
     }
@@ -4413,7 +4444,7 @@ public class ReaderService extends AccessibilityService {
                 : "Activates the item under your first finger")) return;
         if (!longPress && HISTORY.equals(rotor) && historyAt >= 0) {
             String text = historyShown.get(historyAt);
-            speakOnce(copy(text) ? "Copied" : "Couldn't copy that");
+            speakOnce(T.t(copy(text) ? "Copied" : "Couldn't copy that"));
             return;
         }
         if (!longPress && EDIT.equals(rotor) && editAt >= 0) {
@@ -4467,7 +4498,7 @@ public class ReaderService extends AccessibilityService {
                         io.postDelayed(new Runnable() {
                             public void run() {
                                 cn.refresh();
-                                speak(stateOf(cn));
+                                speak(T.t(stateOf(cn)));
                             }
                         }, 150);
                     }
@@ -4771,7 +4802,7 @@ public class ReaderService extends AccessibilityService {
 
     void toggleMute() {
         if (!muted) {
-            speak("Speech off");
+            speak(T.t("Speech off"));
             main.postDelayed(new Runnable() {
                 public void run() {
                     muted = true;
@@ -4779,7 +4810,7 @@ public class ReaderService extends AccessibilityService {
             }, 700);
         } else {
             muted = false;
-            speak("Speech on");
+            speak(T.t("Speech on"));
         }
     }
 
@@ -4796,7 +4827,7 @@ public class ReaderService extends AccessibilityService {
 
     void toggleCurtain() {
         setCurtain(!curtain);
-        speak(curtain ? "Screen curtain on" : "Screen curtain off");
+        speak(T.t(curtain ? "Screen curtain on" : "Screen curtain off"));
         if (SettingsActivity.showing != null) SettingsActivity.showing.refresh();
     }
 
@@ -4831,14 +4862,14 @@ public class ReaderService extends AccessibilityService {
         // (same as the auto-detected "new screen" case already fixed this way) - queues instead
         // of flushing so it can never cut off something already being said, per the "only touch
         // cuts off speech" rule. speakPosition() below stays a flush: it's a direct tap.
-        speakQueued(min == max ? "Row " + (min + 1) + " of " + rows
-                : "Rows " + (min + 1) + " to " + (max + 1) + " of " + rows);
+        speakQueued(T.t(min == max ? "Row " + (min + 1) + " of " + rows
+                : "Rows " + (min + 1) + " to " + (max + 1) + " of " + rows));
     }
 
     void speakPosition() {
         Item c = current;
         if (c == null) {
-            speak(statusLine());
+            speak(T.t(statusLine()));
             return;
         }
         AccessibilityNodeInfo n = c.node;
@@ -4854,7 +4885,7 @@ public class ReaderService extends AccessibilityService {
             AccessibilityNodeInfo.CollectionInfo col = parent != null ? parent.getCollectionInfo() : null;
             int rows = col != null ? col.getRowCount() : -1;
             if (rows > 0) {
-                speak("Row " + (ci.getRowIndex() + 1) + " of " + rows);
+                speak(T.t("Row " + (ci.getRowIndex() + 1) + " of " + rows));
                 return;
             }
         }
@@ -5144,7 +5175,7 @@ public class ReaderService extends AccessibilityService {
                 int from = Math.min(ev.getFromIndex(), ev.getToIndex());
                 int to = Math.max(ev.getFromIndex(), ev.getToIndex());
                 if (from < 0 || to > s.length() || to <= from) return;
-                speak((to - from) + " characters selected");
+                speak(T.t((to - from) + " characters selected"));
                 return;
             }
             case AccessibilityEvent.TYPE_VIEW_TEXT_TRAVERSED_AT_MOVEMENT_GRANULARITY: {
@@ -5232,7 +5263,7 @@ public class ReaderService extends AccessibilityService {
 
     private void deleted(AccessibilityEvent ev, String text) {
         sounds.play(sounds.deletionFeedback);
-        if (option(Options.DELETED) == 0) speakOnce(ev.isPassword() ? "deleted" : spellIfShort(text));
+        if (option(Options.DELETED) == 0) speakOnce(ev.isPassword() ? T.t("deleted") : spellIfShort(text));
     }
 
     static String spellIfShort(String s) {
@@ -5515,7 +5546,7 @@ public class ReaderService extends AccessibilityService {
         it.node = n;
         n.getBoundsInScreen(it.r);
         if (it.r.isEmpty()) return;
-        if (BARE_ROLES.contains(label)) {
+        if (bareRole(label)) {
             String resId;
             try {
                 resId = n.getViewIdResourceName();
@@ -5609,11 +5640,11 @@ public class ReaderService extends AccessibilityService {
         ReaderService s = instance;
         int types = s == null || name.isEmpty() ? 0 : s.option(Options.TYPES);
         StringBuilder b = new StringBuilder();
-        if (types == 1) append(b, "text field");
+        if (types == 1) append(b, T.t("text field"));
         append(b, name);
-        if (types == 0) append(b, "text field");
-        if (editing) append(b, "is editing");
-        if (!n.isEnabled()) append(b, "dimmed");
+        if (types == 0) append(b, T.t("text field"));
+        if (editing) append(b, T.t("is editing"));
+        if (!n.isEnabled()) append(b, T.t("dimmed"));
         if (!text.isEmpty()) append(b, Symbols.spell(text));
         return b.toString();
     }
@@ -5637,27 +5668,27 @@ public class ReaderService extends AccessibilityService {
             String mine = labels.find(n);
             if (mine != null) name = mine;
         }
-        if (n.isSelected()) b.append("selected");
-        String role = role(n, cls);
+        if (n.isSelected()) b.append(T.t("selected"));
+        String role = T.t(role(n, cls));
         int types = option(Options.TYPES);
         if (name.isEmpty()) types = 0;   // the type is all there is to say
         if (types == 1) {
             append(b, role);
-            if (isHeadingOf(n)) append(b, "heading");
+            if (isHeadingOf(n)) append(b, T.t("heading"));
         }
         if (!name.isEmpty()) append(b, name);
         String value = valueOf(n);
         if (!value.isEmpty()) append(b, value);
         if (types == 0) append(b, role);
-        if (n.isCheckable() && TextUtils.isEmpty(stateDescriptionOf(n))) append(b, stateOf(n));
+        if (n.isCheckable() && TextUtils.isEmpty(stateDescriptionOf(n))) append(b, T.t(stateOf(n)));
         // ACTION_EXPAND/ACTION_COLLAPSE (confirmed via TalkBack's isExpandable/isCollapsible,
         // which are just these same public action ids) reflect current state passively - an app
         // rarely gives them their own label, so they're invisible to the Actions rotor and need
         // their own state word here, the way VoiceOver announces "collapsed"/"expanded" directly.
-        if (hasAction(n, AccessibilityNodeInfo.ACTION_EXPAND)) append(b, "collapsed");
-        else if (hasAction(n, AccessibilityNodeInfo.ACTION_COLLAPSE)) append(b, "expanded");
-        if (!n.isEnabled()) append(b, "dimmed");
-        if (types == 0 && isHeadingOf(n)) append(b, "heading");
+        if (hasAction(n, AccessibilityNodeInfo.ACTION_EXPAND)) append(b, T.t("collapsed"));
+        else if (hasAction(n, AccessibilityNodeInfo.ACTION_COLLAPSE)) append(b, T.t("expanded"));
+        if (!n.isEnabled()) append(b, T.t("dimmed"));
+        if (types == 0 && isHeadingOf(n)) append(b, T.t("heading"));
         // the settings menu's own explanations, last so they are easy to flick past
         String about = n.getExtras().getString(SettingsActivity.KEY_ABOUT);
         if (about != null) append(b, about);
@@ -5856,7 +5887,7 @@ public class ReaderService extends AccessibilityService {
         }
         sounds.play(sounds.containerTouch);
         setCurrent(list.get(0), true, true);
-        speakQueued("Group");
+        speakQueued(T.t("Group"));
     }
 
     /** Two-finger swipe left: move back out of the current group. */
@@ -5879,7 +5910,7 @@ public class ReaderService extends AccessibilityService {
         if (target == null && !list.isEmpty()) target = list.get(0);
         sounds.play(sounds.containerTouch);
         if (target != null) setCurrent(target, true, true);
-        speakQueued("Group");
+        speakQueued(T.t("Group"));
     }
 
     /** Finds the smallest item under the finger in the topmost window there. */

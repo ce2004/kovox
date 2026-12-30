@@ -3,6 +3,10 @@ package com.accessible.reader;
 /** Names for punctuation, which speech engines skip when it is on its own. No Android in here. */
 final class Symbols {
     static String name(int c) {
+        return T.t(english(c));
+    }
+
+    private static String english(int c) {
         switch (c) {
             case ' ': case '\u00a0': return "space";
             case '\n': return "new line";

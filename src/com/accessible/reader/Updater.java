@@ -85,18 +85,18 @@ final class Updater {
                     s.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (Exception e) {
                     Log.w(ReaderService.TAG, "install confirmation", e);
-                    s.speak("Couldn't open the install screen");
+                    s.speak(T.t("Couldn't open the install screen"));
                 }
             } else if (status == PackageInstaller.STATUS_SUCCESS) {
                 Log.i(ReaderService.TAG, "updated");   // the new copy announces itself
             } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
-                s.speak("Update cancelled");
+                s.speak(T.t("Update cancelled"));
             } else if (status == PackageInstaller.STATUS_FAILURE_STORAGE) {
-                s.speak("Not enough storage for the update");
+                s.speak(T.t("Not enough storage for the update"));
             } else if (status == PackageInstaller.STATUS_FAILURE_CONFLICT) {
-                s.speak("Update refused, it doesn't match the installed copy");
+                s.speak(T.t("Update refused, it doesn't match the installed copy"));
             } else {
-                s.speak("Update failed");
+                s.speak(T.t("Update failed"));
             }
         }
     };
@@ -128,7 +128,7 @@ final class Updater {
         while (i < INTERVALS.length - 1 && INTERVALS[i] < interval()) i++;
         i = Math.max(0, Math.min(INTERVALS.length - 1, i + (down ? -1 : 1)));
         s.prefs.edit().putInt("updateEvery", INTERVALS[i]).apply();
-        s.speak(intervalText());
+        s.speak(T.t(intervalText()));
     }
 
     /** The background check: a tiny request, followed by the full one only if there's news. */
@@ -204,9 +204,9 @@ final class Updater {
     /** The settings menu's button: checks, then installs. */
     void menuPressed() {
         if (busy) {
-            s.speak("Still working on the update");
+            s.speak(T.t("Still working on the update"));
         } else if (available == null) {
-            s.speak("Checking for updates");
+            s.speak(T.t("Checking for updates"));
             check(true);
         } else {
             install(available, false);
@@ -274,19 +274,19 @@ final class Updater {
 
     void checked(Release r, boolean worked, boolean asked) {
         if (!worked) {
-            if (asked) s.speak("Couldn't check for updates");
+            if (asked) s.speak(T.t("Couldn't check for updates"));
             return;   // not recorded, so the next poll tries again
         }
         s.prefs.edit().putLong("updateCheckedAt", System.currentTimeMillis()).apply();
         if (r == null || versionNumber(r.version) <= versionNumber(installedVersion())) {
             available = null;
-            if (asked) s.speak("Kovox is up to date, version " + installedVersion());
+            if (asked) s.speak(T.t("Kovox is up to date, version " + installedVersion()));
             return;
         }
         available = r;
         if (asked) {
-            s.speak((r.behind > 1 ? "You are " + r.behind + " versions out of date. " : "")
-                    + "Version " + r.version + " is available. Double tap again to install");
+            s.speak((r.behind > 1 ? T.t("You are " + r.behind + " versions out of date") + ". " : "")
+                    + T.t("Version " + r.version + " is available. Double tap again to install"));
         } else if (autoAllowed(r)) {
             install(r, true);
         } else {
@@ -327,7 +327,7 @@ final class Updater {
             s.prefs.edit().putLong("announcedAt", System.currentTimeMillis())
                     .putString("announcedVersion", r.version).apply();
             if (canNotify) sendNotification(r);
-            s.speakQueued("Kovox " + r.version + " is available. Turn the rotor to Settings to install it");
+            s.speakQueued(T.t("Kovox " + r.version + " is available. Turn the rotor to Settings to install it"));
         }
     }
 
@@ -343,7 +343,7 @@ final class Updater {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             notifications().createNotificationChannel(new NotificationChannel(
-                    CHANNEL, "Updates", NotificationManager.IMPORTANCE_DEFAULT));
+                    CHANNEL, T.t("Updates"), NotificationManager.IMPORTANCE_DEFAULT));
             b = new Notification.Builder(s, CHANNEL);
         } else {
             b = new Notification.Builder(s);
@@ -352,8 +352,8 @@ final class Updater {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         notifications().notify(NOTIFICATION_ID, b
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
-                .setContentTitle("Kovox " + r.version + " is available")
-                .setContentText("Open settings to install it")
+                .setContentTitle(T.t("Kovox " + r.version + " is available"))
+                .setContentText(T.t("Open settings to install it"))
                 .setContentIntent(PendingIntent.getActivity(s, 0, open,
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true)
@@ -423,10 +423,10 @@ final class Updater {
     void install(final Release r, final boolean automatic) {
         busy = true;
         auto = automatic;
-        if (!automatic) s.speak("Downloading version " + r.version);
+        if (!automatic) s.speak(T.t("Downloading version " + r.version));
         else if (s.screenIsOn() && !autoSaid.equals(r.version)) {
             autoSaid = r.version;
-            s.speakQueued("Updating Kovox to version " + r.version);
+            s.speakQueued(T.t("Updating Kovox to version " + r.version));
         }
         new Thread("reader-update-install") {
             @Override
@@ -441,9 +441,9 @@ final class Updater {
                         public void run() {
                             busy = false;
                             // an automatic one is tried again at the next check
-                            if (!automatic) s.speak(refused
+                            if (!automatic) s.speak(T.t(refused
                                     ? "Android won't install updates until this phone's owner is confirmed. Finish setting up the phone with its Google account first"
-                                    : "Couldn't download the update");
+                                    : "Couldn't download the update"));
                         }
                     });
                 }
