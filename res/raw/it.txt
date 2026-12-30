@@ -1,0 +1,746 @@
+button	pulsante
+image	immagine
+switch button	interruttore
+check box	casella di controllo
+radio button	pulsante di opzione
+adjustable	regolabile
+pop up button	pulsante a comparsa
+link	link
+heading	intestazione
+text field	campo di testo
+is editing	in modifica
+selected	selezionato
+dimmed	non disponibile
+collapsed	compresso
+expanded	espanso
+checked	spuntato
+not checked	non spuntato
+on	attivo
+off	non attivo
+actions available	azioni disponibili
+Activate, default	Attiva, predefinita
+Group	Gruppo
+deleted	eliminato
+cap	maiuscola
+work	lavoro
+capital	maiuscola
+number	numero
+letter sign	segno di lettera
+dot {0}	punto {0}
+dots {0}	punti {0}
+{0} of {1}	{0} di {1}
+{0} percent	{0} per cento
+{0} degrees	{0} gradi
+{0} milliseconds	{0} millisecondi
+{0} items	{0} elementi
+1 item	1 elemento
+{0} selected	{0} selezionato
+{0} unselected	{0} deselezionato
+{0} characters selected	{0} caratteri selezionati
+Double tap to edit	Tocca due volte per modificare
+Double tap to edit, or double tap and hold for more	Tocca due volte per modificare, o tocca due volte e tieni premuto per altre opzioni
+Flick up or down to change	Scorri su o giù per regolare
+Flick up or down to change, or double tap and hold for more	Scorri su o giù per regolare, o tocca due volte e tieni premuto per altre opzioni
+Double tap to switch	Tocca due volte per cambiare
+Double tap to switch, or double tap and hold for more	Tocca due volte per cambiare, o tocca due volte e tieni premuto per altre opzioni
+Double tap to activate	Tocca due volte per attivare
+Double tap to activate, or double tap and hold for more	Tocca due volte per attivare, o tocca due volte e tieni premuto per altre opzioni
+Double tap and hold for more	Tocca due volte e tieni premuto per altre opzioni
+Kovox updated to version {0}	Kovox aggiornato alla versione {0}
+Landscape	Orizzontale
+Portrait	Verticale
+Kovox on	Kovox attivato
+Kovox off	Kovox disattivato
+Screen locked	Schermo bloccato
+Plugged in, charging, {0} percent	Collegato, in carica, {0} per cento
+Unplugged, {0} percent	Scollegato, {0} per cento
+Battery saver on	Risparmio energetico attivato
+Battery saver off	Risparmio energetico disattivato
+{0*} volume {1} percent	Volume {0*}: {1} per cento
+Volume {0} percent	Volume: {0} per cento
+Can't adjust {0*} volume	Impossibile regolare il volume {0*}
+Can't adjust that volume	Impossibile regolare quel volume
+Media	contenuti multimediali
+Ring	suoneria
+Notification	notifiche
+Alarm	sveglia
+Call	chiamata
+Accessibility	accessibilità
+Settings changed	Impostazioni modificate
+Couldn't connect to that engine. Falling back to the device default for now.	Impossibile collegarsi a quel motore vocale. Per ora si usa quello predefinito del dispositivo.
+No voices available	Nessuna voce disponibile
+Can't use that voice	Impossibile usare quella voce
+{0}, needs network	{0}, richiede Internet
+That voice	Quella voce
+{0} didn't work. Using a fallback voice for now	{0} non ha funzionato. Per ora si usa una voce di riserva
+{0} didn't work. Back to the last working voice	{0} non ha funzionato. Si torna all'ultima voce funzionante
+{0} didn't work. Back to {1}	{0} non ha funzionato. Si torna a {1}
+Your preferred voice is back	La tua voce preferita è tornata
+Unlock to hear speech history	Sblocca per ascoltare la cronologia vocale
+Speech history is off	La cronologia vocale è disattivata
+Nothing yet	Ancora niente
+Unlock to copy speech	Sblocca per copiare il parlato
+Nothing to copy yet	Ancora niente da copiare
+Copied	Copiato
+Copied. {0}	Copiato. {0}
+Couldn't copy that	Impossibile copiare
+Home	Schermata Home
+App switcher	App recenti
+Notifications	Notifiche
+Quick settings	Impostazioni rapide
+Braille screen input is off in settings	L'inserimento braille su schermo è disattivato nelle impostazioni
+That needs Android 9 or later	Serve Android 9 o versioni successive
+Fingerprint reader. Lift your finger, then touch here	Lettore di impronte. Solleva il dito, poi tocca qui
+Pitch {0} percent	Tono {0} per cento
+Speaking rate {0} percent	Velocità della voce {0} per cento
+Touch typing	Scrittura al rilascio
+Standard typing	Scrittura standard
+Audio ducking on	Attenuazione audio attivata
+Audio ducking off	Attenuazione audio disattivata
+Auto scroll position on	Posizione allo scorrimento attivata
+Auto scroll position off	Posizione allo scorrimento disattivata
+Unlock to open settings	Sblocca per aprire le impostazioni
+Couldn't open settings	Impossibile aprire le impostazioni
+Insertion point at start	Punto di inserimento all'inizio
+Insertion point at end	Punto di inserimento alla fine
+insertion point after {0}	punto di inserimento dopo {0}
+Text field, is editing, insertion point at end	Campo di testo, in modifica, punto di inserimento alla fine
+Text field, is editing, insertion point at start	Campo di testo, in modifica, punto di inserimento all'inizio
+Double tap a text field first	Prima tocca due volte un campo di testo
+Can't select in this field	Impossibile selezionare in questo campo
+Copy	Copia
+Cut	Taglia
+Paste	Incolla
+Pasted	Incollato
+Select all	Seleziona tutto
+Select word	Seleziona parola
+Cancel selection	Annulla selezione
+All selected	Tutto selezionato
+Nothing selected	Niente di selezionato
+{0*} didn't work here	{0*} non ha funzionato qui
+Unlock to use the item chooser	Sblocca per usare il selettore di elementi
+Nothing to choose from	Niente da scegliere
+Couldn't open that	Impossibile aprire
+That item is gone	Quell'elemento non c'è più
+Move to a button first	Prima vai su un pulsante
+Unlock to label items	Sblocca per etichettare gli elementi
+This already has a name	Questo elemento ha già un nome
+Kovox can't tell this one apart from others, so it can't be labeled	Kovox non riesce a distinguere questo elemento dagli altri, quindi non si può etichettare
+Practice finished	Esercitazione terminata
+Do it again now to stop practicing	Rifallo adesso per terminare l'esercitazione
+Speech on	Voce attivata
+Speech off	Voce disattivata
+Screen curtain on	Tendina schermo attivata
+Screen curtain off	Tendina schermo disattivata
+Row {0} of {1}	Riga {0} di {1}
+Rows {0} to {1} of {2}	Righe da {0} a {1} di {2}
+{0}, battery {1} percent	{0}, batteria al {1} per cento
+{0}, battery {1} percent, charging	{0}, batteria al {1} per cento, in carica
+first	primo
+{0}, after {1*}	{0}, dopo {1*}
+Device default	Predefinito del dispositivo
+automatic	automatico
+Characters	Caratteri
+Words	Parole
+Select Characters	Seleziona Caratteri
+Select Words	Seleziona Parole
+Edit	Modifica
+Braille Screen Input	Inserimento Braille su Schermo
+Speaking Rate	Velocità della Voce
+Pitch	Tono
+Headings	Intestazioni
+Links	Link
+Buttons	Pulsanti
+Text Fields	Campi di Testo
+Check Boxes	Caselle di Controllo
+Media Volume	Volume Multimediale
+Ring Volume	Volume Suoneria
+Notification Volume	Volume Notifiche
+Alarm Volume	Volume Sveglia
+Call Volume	Volume Chiamata
+Accessibility Volume	Volume Accessibilità
+TTS Engine	Motore Vocale
+TTS Voice	Voce della Sintesi
+Audio Ducking	Attenuazione Audio
+Auto Scroll Position	Posizione allo Scorrimento
+Tap Timing	Tempo di Tocco
+Multi-tap Timing	Tempo tra Tocchi con Più Dita
+Explore Delay	Attesa per Esplorare
+Multi-tap Max Duration	Durata Massima del Tocco con Più Dita
+Split Tap Arm Delay	Attesa del Tocco Diviso
+Split Tap Window	Tempo del Tocco Diviso
+Long Press Delay	Attesa della Pressione Lunga
+Volume Key Repeat	Ripetizione del Tasto Volume
+Screen Curtain	Tendina Schermo
+Speech History	Cronologia Vocale
+Actions	Azioni
+Typing Mode	Modalità di Scrittura
+Settings	Impostazioni
+Moves by letter	Si sposta lettera per lettera
+Moves by word	Si sposta parola per parola
+Selects text by letter, only in a text field	Seleziona il testo lettera per lettera, solo in un campo di testo
+Selects text by word, only in a text field	Seleziona il testo parola per parola, solo in un campo di testo
+Select all, copy, cut and paste, only in a text field	Seleziona tutto, copia, taglia e incolla, solo in un campo di testo
+Stay on it to type in braille, in a text field or on the home screen	Resta su questa opzione per scrivere in braille, in un campo di testo o nella schermata Home
+How fast Kovox talks	Quanto parla veloce Kovox
+How high or low the voice is	Quanto è acuta o grave la voce
+Jumps between headings	Salta tra le intestazioni
+Jumps between links	Salta tra i link
+Jumps between buttons	Salta tra i pulsanti
+Jumps between places to type	Salta tra i campi in cui scrivere
+Jumps between check boxes and switches	Salta tra caselle di controllo e interruttori
+Music, videos and games	Musica, video e giochi
+Incoming calls	Chiamate in arrivo
+Alerts from apps	Avvisi delle app
+Alarms and timers	Sveglie e timer
+The other person during a call	L'altra persona durante una chiamata
+How loud Kovox is	Il volume di Kovox
+The speech app that Kovox talks through	L'app vocale con cui parla Kovox
+The voice used by the current speech engine	La voce usata dal motore vocale attuale
+Turns other sound down while Kovox is talking	Abbassa gli altri suoni mentre Kovox parla
+Says which rows are showing after you scroll a list	Dice quali righe sono visibili dopo aver fatto scorrere un elenco
+The wait for a second tap	L'attesa di un secondo tocco
+The gap allowed between taps with two or more fingers	L'intervallo consentito tra tocchi con due o più dita
+The hold before dragging explores	Quanto tenere premuto prima di esplorare trascinando
+How long a tap with two or more fingers can last	Quanto può durare un tocco con due o più dita
+The hold before a second finger can activate	Quanto tenere premuto prima che un secondo dito possa attivare
+How quickly the second finger must lift	Quanto rapidamente deve sollevarsi il secondo dito
+The hold that makes a long press	Quanto tenere premuto per una pressione lunga
+The speed of a held volume key	La velocità di un tasto volume tenuto premuto
+Blacks out the screen	Oscura lo schermo
+Goes back through what Kovox said. Double tap copies it	Torna indietro in ciò che ha detto Kovox. Tocca due volte per copiare
+Extra actions, only when the item you are on has some	Azioni aggiuntive, solo quando l'elemento attuale ne ha
+Touch or standard typing, only while the keyboard is showing	Scrittura al rilascio o standard, solo mentre la tastiera è visibile
+touch typing	scrittura al rilascio
+standard typing	scrittura standard
+Item Types	Tipi di Elemento
+after the name	dopo il nome
+before the name	prima del nome
+not spoken	non pronunciati
+Punctuation	Punteggiatura
+none	nessuna
+some	parziale
+all	tutta
+Capital Letters	Lettere Maiuscole
+say cap	di' maiuscola
+higher pitch	tono più acuto
+play a sound	riproduci un suono
+nothing	niente
+Numbers	Numeri
+whole numbers	numeri interi
+digit by digit	cifra per cifra
+Actions Available	Azioni Disponibili
+speech and sound	voce e suono
+sound only	solo suono
+neither	nessuno dei due
+Typing Echo	Eco della Scrittura
+characters	caratteri
+words	parole
+characters and words	caratteri e parole
+Deleted Text	Testo Eliminato
+Speak Passwords	Pronuncia Password
+always	sempre
+only with headphones	solo con le cuffie
+never	mai
+Speak Notifications	Pronuncia Notifiche
+only when unlocked	solo se sbloccato
+Notification Detail	Dettaglio Notifiche
+title and message	titolo e messaggio
+app, title and message	app, titolo e messaggio
+app and title	app e titolo
+app only	solo app
+Vibration Strength	Intensità Vibrazione
+light	leggera
+medium	media
+strong	forte
+Audio Ducking Style	Tipo di Attenuazione Audio
+turns other sound down	abbassa gli altri suoni
+pauses other sound	mette in pausa gli altri suoni
+Kovox Language	Lingua di Kovox
+English	Inglese
+Hints	Suggerimenti
+Phonetic Letters	Lettere Fonetiche
+Read Emoji	Leggi Emoji
+Position in Lists	Posizione negli Elenchi
+Speak Charging and Battery	Annuncia Ricarica e Batteria
+Say Screen Locked	Annuncia Schermo Bloccato
+Sound Volume	Volume dei Suoni
+Turn to Actions Automatically	Passa ad Azioni Automaticamente
+Fingerprint Reader Under the Screen	Lettore di Impronte Sotto lo Schermo
+Switch Languages	Cambia Lingua
+Combine Media and Accessibility Volumes	Unisci Volumi Multimediale e Accessibilità
+Speech History Size	Dimensione Cronologia Vocale
+Rotor Turn Amount	Ampiezza di Rotazione del Rotore
+Settings Menu Delay	Attesa del Menu Impostazioni
+Rotor Sounds	Suoni del Rotore
+Rotor Vibration	Vibrazione del Rotore
+Rotor Wraps Around	Rotore Circolare
+Speak Rotor Position	Pronuncia Posizione nel Rotore
+Speak Rotor Values	Pronuncia Valori del Rotore
+Touch Typing	Scrittura al Rilascio
+Volume Buttons	Tasti Volume
+Volume Buttons, One Finger Held	Tasti Volume, con Un Dito sullo Schermo
+Volume Buttons, Two Fingers Held	Tasti Volume, con Due Dita sullo Schermo
+Update Notifications	Notifiche di Aggiornamento
+Automatic Updates	Aggiornamenti Automatici
+Check for Updates Every	Cerca Aggiornamenti Ogni
+Two-Finger Tap	Tocco con Due Dita
+Two-Finger Double Tap	Doppio Tocco con Due Dita
+Two-Finger Triple Tap	Triplo Tocco con Due Dita
+Two-Finger Double Tap and Hold	Doppio Tocco con Due Dita e Tieni Premuto
+Two-Finger Swipe Up	Scorri Su con Due Dita
+Two-Finger Swipe Down	Scorri Giù con Due Dita
+Two-Finger Swipe Left	Scorri a Sinistra con Due Dita
+Two-Finger Swipe Right	Scorri a Destra con Due Dita
+Two-Finger Scrub	Strofina con Due Dita
+Three-Finger Tap	Tocco con Tre Dita
+Three-Finger Double Tap	Doppio Tocco con Tre Dita
+Three-Finger Triple Tap	Triplo Tocco con Tre Dita
+Three-Finger Quadruple Tap	Quadruplo Tocco con Tre Dita
+Three-Finger Swipe Up	Scorri Su con Tre Dita
+Three-Finger Swipe Down	Scorri Giù con Tre Dita
+Three-Finger Swipe Left	Scorri a Sinistra con Tre Dita
+Three-Finger Swipe Right	Scorri a Destra con Tre Dita
+Four-Finger Tap	Tocco con Quattro Dita
+Four-Finger Swipe Up	Scorri Su con Quattro Dita
+Four-Finger Swipe Down	Scorri Giù con Quattro Dita
+Four-Finger Swipe Left	Scorri a Sinistra con Quattro Dita
+Four-Finger Swipe Right	Scorri a Destra con Quattro Dita
+pause or resume speech	metti in pausa o riprendi la voce
+speech on or off	attiva o disattiva la voce
+copy last spoken	copia l'ultima frase detta
+calls and media	chiamate e contenuti multimediali
+item chooser	selettore di elementi
+name a button	dai un nome a un pulsante
+read from the top	leggi dall'inizio
+read from here	leggi da qui
+into a group	entra in un gruppo
+out of a group	esci da un gruppo
+first or last item	primo o ultimo elemento
+first item	primo elemento
+last item	ultimo elemento
+scroll down	scorri verso il basso
+scroll up	scorri verso l'alto
+next page	pagina successiva
+previous page	pagina precedente
+position	posizione
+time and battery	ora e batteria
+screen curtain	tendina schermo
+braille screen input	inserimento braille su schermo
+back	indietro
+home	schermata Home
+app switcher	app recenti
+notifications	notifiche
+quick settings	impostazioni rapide
+lock the screen	blocca lo schermo
+take a screenshot	cattura una schermata
+Kovox settings	Impostazioni di Kovox
+Does nothing	Non fa niente
+Pauses or resumes speech	Mette in pausa o riprende la voce
+Turns speech off or on	Disattiva o attiva la voce
+Copies the last thing Kovox said	Copia l'ultima cosa detta da Kovox
+Answers or ends a call, or plays and pauses media	Risponde a una chiamata o la termina, oppure riproduce e mette in pausa i contenuti multimediali
+Opens the item chooser	Apre il selettore di elementi
+Names a button that has no label	Dà un nome a un pulsante senza etichetta
+Reads everything from the top	Legge tutto dall'inizio
+Reads everything from where you are	Legge tutto dal punto in cui sei
+Moves into a group, such as a list	Entra in un gruppo, come un elenco
+Moves out of a group	Esce da un gruppo
+Goes to the first item from the top half of the screen, or the last from the bottom half	Va al primo elemento dalla metà superiore dello schermo, o all'ultimo dalla metà inferiore
+Goes to the first item	Va al primo elemento
+Goes to the last item	Va all'ultimo elemento
+Scrolls down a page	Scorre di una pagina verso il basso
+Scrolls up a page	Scorre di una pagina verso l'alto
+Goes to the next page	Va alla pagina successiva
+Goes to the previous page	Va alla pagina precedente
+Says where you are on the screen	Dice dove sei sullo schermo
+Says the time and how much battery is left	Dice l'ora e quanta batteria resta
+Turns the screen curtain on or off	Attiva o disattiva la tendina schermo
+Opens braille screen input	Apre l'inserimento braille su schermo
+Goes back	Torna indietro
+Goes home	Va alla schermata Home
+Opens the app switcher	Apre le app recenti
+Opens notifications	Apre le notifiche
+Opens quick settings	Apre le impostazioni rapide
+Locks the screen	Blocca lo schermo
+Takes a screenshot	Cattura una schermata
+Opens Kovox settings	Apre le impostazioni di Kovox
+Tap	Tocco
+Double tap	Doppio tocco
+Triple tap	Triplo tocco
+Says what is under your finger	Dice cosa c'è sotto il dito
+Activates the item you are on	Attiva l'elemento attuale
+Sends a plain double tap straight to the app	Invia un normale doppio tocco direttamente all'app
+Double tap and hold	Doppio tocco e tieni premuto
+Double tap, hold and move	Doppio tocco, tieni premuto e sposta
+Drags the item you are on	Trascina l'elemento attuale
+Split tap	Tocco diviso
+Long presses the item you are on. Keep holding and move to drag it	Esegue una pressione lunga sull'elemento attuale. Continua a tenere premuto e sposta per trascinarlo
+Activates the item under your first finger	Attiva l'elemento sotto il primo dito
+Touch and drag	Tocca e trascina
+Says each item as your finger reaches it	Dice ogni elemento quando il dito lo raggiunge
+Flick up	Scorri su
+Flick down	Scorri giù
+Flick left	Scorri a sinistra
+Flick right	Scorri a destra
+Moves by the rotor setting, or changes its value	Si sposta secondo il rotore, o ne cambia il valore
+Next item	Elemento successivo
+Previous item	Elemento precedente
+Rotor turn right	Ruota il rotore a destra
+Rotor turn left	Ruota il rotore a sinistra
+Next rotor choice	Opzione successiva del rotore
+Previous rotor choice	Opzione precedente del rotore
+Slide up from the bottom edge	Scivola su dal bordo inferiore
+Slide down from the top edge	Scivola giù dal bordo superiore
+Goes home. Keep sliding for the app switcher	Va alla schermata Home. Continua a scivolare per le app recenti
+Opens notifications. Keep sliding for quick settings	Apre le notifiche. Continua a scivolare per le impostazioni rapide
+Two-finger double tap at the sides	Doppio tocco con due dita ai lati
+Checking for updates	Ricerca aggiornamenti in corso
+Still working on the update	L'aggiornamento è ancora in corso
+Couldn't check for updates	Impossibile cercare aggiornamenti
+Kovox is up to date, version {0}	Kovox è aggiornato, versione {0}
+You are {0} versions out of date	Sei indietro di {0} versioni
+Version {0} is available. Double tap again to install	La versione {0} è disponibile. Tocca di nuovo due volte per installarla
+Kovox {0} is available. Turn the rotor to Settings to install it	Kovox {0} è disponibile. Ruota il rotore su Impostazioni per installarlo
+Kovox {0} is available	Kovox {0} è disponibile
+Open settings to install it	Apri le impostazioni per installarlo
+Updates	Aggiornamenti
+Downloading version {0}	Download della versione {0} in corso
+Updating Kovox to version {0}	Aggiornamento di Kovox alla versione {0} in corso
+Couldn't download the update	Impossibile scaricare l'aggiornamento
+Couldn't open the install screen	Impossibile aprire la schermata di installazione
+Update cancelled	Aggiornamento annullato
+Update failed	Aggiornamento non riuscito
+Not enough storage for the update	Spazio insufficiente per l'aggiornamento
+Update refused, it doesn't match the installed copy	Aggiornamento rifiutato, non corrisponde alla copia installata
+Android won't install updates until this phone's owner is confirmed. Finish setting up the phone with its Google account first	Android non installerà aggiornamenti finché il proprietario di questo telefono non sarà confermato. Prima completa la configurazione del telefono con il suo account Google
+1 minute	1 minuto
+{0} minutes	{0} minuti
+1 hour	1 ora
+{0} hours	{0} ore
+1 day	1 giorno
+Loaded {0} settings, {1} labels and {2} pronunciations	Caricate {0} impostazioni, {1} etichette e {2} pronunce
+Loaded {0} settings, {1} label and {2} pronunciations	Caricate {0} impostazioni, {1} etichetta e {2} pronunce
+Loaded {0} settings, {1} labels and {2} pronunciation	Caricate {0} impostazioni, {1} etichette e {2} pronuncia
+Loaded {0} settings, {1} label and {2} pronunciation	Caricate {0} impostazioni, {1} etichetta e {2} pronuncia
+space	spazio
+new line	nuova riga
+tab	tabulazione
+period	punto
+comma	virgola
+exclamation mark	punto esclamativo
+question mark	punto interrogativo
+colon	due punti
+semicolon	punto e virgola
+apostrophe	apostrofo
+quote	virgolette
+left quote	apri virgolette
+right quote	chiudi virgolette
+left single quote	apri virgoletta singola
+dash	trattino
+en dash	trattino medio
+em dash	trattino lungo
+underscore	trattino basso
+left paren	apri parentesi
+right paren	chiudi parentesi
+left bracket	apri parentesi quadra
+right bracket	chiudi parentesi quadra
+left brace	apri parentesi graffa
+right brace	chiudi parentesi graffa
+less than	minore di
+greater than	maggiore di
+slash	barra
+backslash	barra rovesciata
+vertical bar	barra verticale
+at	chiocciola
+number sign	cancelletto
+dollar	dollaro
+percent	per cento
+caret	accento circonflesso
+and	e commerciale
+star	asterisco
+plus	più
+equals	uguale
+tilde	tilde
+grave accent	accento grave
+ellipsis	puntini di sospensione
+bullet	punto elenco
+degrees	gradi
+euro	euro
+pound	sterlina
+cent	centesimo
+yen	yen
+inverted question mark	punto interrogativo rovesciato
+inverted exclamation mark	punto esclamativo rovesciato
+times	per
+divided by	diviso
+copyright	copyright
+registered	marchio registrato
+trademark	marchio commerciale
+section	simbolo di sezione
+paragraph	simbolo di paragrafo
+Braille Keyboard	Tastiera Braille
+Contracted Braille	Braille Contratto
+Braille Phone Position	Posizione del Telefono in Braille
+Calibrate Every Time	Calibra Ogni Volta
+Follow My Fingers	Segui le Mie Dita
+Braille Typing Feedback	Riscontro della Scrittura Braille
+Braille Letters Are Typed When	Le Lettere Braille Si Scrivono Quando
+Braille Swipe Length	Lunghezza dello Scorrimento in Braille
+Braille Sounds	Suoni Braille
+Braille Vibration	Vibrazione Braille
+Braille Spoken Instructions	Istruzioni Vocali Braille
+Confirm Before Sending	Conferma Prima di Inviare
+Close After Sending	Chiudi Dopo l'Invio
+Braille Opening Delay	Attesa per Aprire il Braille
+Open Apps from the Home Screen	Apri App dalla Schermata Home
+Find Items in Braille	Trova Elementi in Braille
+screen away	schermo verso l'esterno
+tabletop	sul tavolo
+the first finger lifts	si solleva il primo dito
+every finger has lifted	si sono sollevate tutte le dita
+short	corta
+long	lunga
+delete	elimina
+delete word	elimina parola
+send	invia
+contracted on or off	attiva o disattiva il braille contratto
+read everything typed	leggi tutto il testo scritto
+cursor back	cursore indietro
+cursor forward	cursore avanti
+cursor to start	cursore all'inizio
+cursor to end	cursore alla fine
+calibrate again	calibra di nuovo
+close keyboard	chiudi tastiera
+Swipe Right, One Finger	Scorri a Destra, Un Dito
+Swipe Left, One Finger	Scorri a Sinistra, Un Dito
+Swipe Up, One Finger	Scorri Su, Un Dito
+Swipe Down, One Finger	Scorri Giù, Un Dito
+Swipe Right, Two Fingers	Scorri a Destra, Due Dita
+Swipe Left, Two Fingers	Scorri a Sinistra, Due Dita
+Swipe Up, Two Fingers	Scorri Su, Due Dita
+Swipe Down, Two Fingers	Scorri Giù, Due Dita
+Swipe Right, Three Fingers	Scorri a Destra, Tre Dita
+Swipe Left, Three Fingers	Scorri a Sinistra, Tre Dita
+Swipe Up, Three Fingers	Scorri Su, Tre Dita
+Swipe Down, Three Fingers	Scorri Giù, Tre Dita
+Find an item	Trova un elemento
+Open an app	Apri un'app
+Contracted braille	Braille contratto
+Uncontracted braille	Braille non contratto
+Contracted	Contratto
+Uncontracted	Non contratto
+Press dots 4, 5 and 6 together, then dots 1, 2 and 3. Pinch or turn the rotor to close	Premi insieme i punti 4, 5 e 6, poi i punti 1, 2 e 3. Pizzica o ruota il rotore per chiudere
+Press dots 4, 5 and 6, then 1, 2 and 3	Premi i punti 4, 5 e 6, poi 1, 2 e 3
+Calibrate	Calibra
+Tabletop	Sul tavolo
+Screen away	Schermo verso l'esterno
+This text field didn't open for typing	Questo campo di testo non si è aperto per la scrittura
+Move to a text field or the home screen first	Prima vai su un campo di testo o alla schermata Home
+Move to a text field first	Prima vai su un campo di testo
+Braille screen input closed	Inserimento braille su schermo chiuso
+Calibrate. Press dots 4, 5 and 6	Calibra. Premi i punti 4, 5 e 6
+Calibrate first. Press dots 4, 5 and 6	Prima calibra. Premi i punti 4, 5 e 6
+Calibrate first. Press dots 1, 2 and 3	Prima calibra. Premi i punti 1, 2 e 3
+Too many fingers	Troppe dita
+Use three fingers. Press dots 4, 5 and 6	Usa tre dita. Premi i punti 4, 5 e 6
+Use three fingers. Press dots 1, 2 and 3	Usa tre dita. Premi i punti 1, 2 e 3
+Now dots 1, 2 and 3	Ora i punti 1, 2 e 3
+Your hands were too close together. Press dots 4, 5 and 6 again	Le mani erano troppo vicine. Premi di nuovo i punti 4, 5 e 6
+Dot positions calibrated	Posizioni dei punti calibrate
+That didn't work	Non ha funzionato
+Can't read this field	Impossibile leggere questo campo
+Nothing typed	Niente di scritto
+Can't move the cursor here	Impossibile spostare il cursore qui
+Nothing found	Nessun risultato
+No apps found	Nessuna app trovata
+Type part of its name first	Prima scrivi una parte del nome
+Type part of an app's name first	Prima scrivi una parte del nome di un'app
+Couldn't open {0}	Impossibile aprire {0}
+Opening {0}	Apertura di {0}
+No text field is open	Nessun campo di testo aperto
+Braille can't type in this password field	Il braille non può scrivere in questo campo password
+This field won't take braille typing	Questo campo non accetta la scrittura braille
+Send again to confirm	Invia di nuovo per confermare
+Send again to confirm: {0}	Invia di nuovo per confermare: {0}
+No send button found	Nessun pulsante di invio trovato
+Send pressed	Invia premuto
+Entered	Tasto Invio premuto
+What's new	Novità
+Advanced settings	Impostazioni avanzate
+Configure rotor	Configura rotore
+Rotor order	Ordine del rotore
+Feedback	Commenti
+Braille gestures	Gesti braille
+Item chooser	Selettore di elementi
+Label	Etichetta
+Your labels	Le tue etichette
+Pronunciations	Pronunce
+Pronunciation	Pronuncia
+Speech history	Cronologia vocale
+Sounds	Suoni
+Quiet apps	App silenziose
+Change gestures	Cambia gesti
+Practice gestures	Esercitati con i gesti
+Send feedback	Invia commenti
+Report a bug	Segnala un problema
+Other	Altro
+Back	Indietro
+Try any gesture and Kovox says what it does, without doing it. To finish, scrub left and right with two fingers, twice in a row.	Fai un gesto qualsiasi e Kovox dice cosa fa, senza eseguirlo. Per terminare, strofina a sinistra e a destra con due dita, due volte di seguito.
+Practice. Try any gesture. Scrub with two fingers, twice in a row, to finish	Esercitazione. Fai un gesto qualsiasi. Strofina con due dita, due volte di seguito, per terminare
+Android needs you to allow installs from Kovox. Turn that on here, then go back	Android richiede che tu consenta le installazioni da Kovox. Attivalo qui, poi torna indietro
+Allow installs from Kovox in Android settings, or automatic updates won't work	Consenti le installazioni da Kovox nelle impostazioni di Android, altrimenti gli aggiornamenti automatici non funzioneranno
+Type part of a name	Scrivi una parte di un nome
+Name for this button	Nome per questo pulsante
+Save	Salva
+Type a name first	Prima scrivi un nome
+Saved	Salvato
+Remove label	Rimuovi etichetta
+Label removed	Etichetta rimossa
+To name a button that has no label, move to it, then double tap with two fingers and hold.	Per dare un nome a un pulsante senza etichetta, vai sul pulsante, poi tocca due volte con due dita e tieni premuto.
+{0}, in {1}	{0}, in {1}
+Add a word	Aggiungi una parola
+Nothing here yet. Add a word that Kovox says wrong, and type it the way it should sound.	Qui non c'è ancora niente. Aggiungi una parola che Kovox pronuncia male e scrivila come dovrebbe suonare.
+{0}, said as {1}	{0}, si pronuncia {1}
+Word or phrase	Parola o frase
+Say it like this	Pronuncia così
+Hear it	Ascolta
+Type how to say it first	Prima scrivi come pronunciarla
+Type the word first	Prima scrivi la parola
+Delete	Elimina
+Deleted	Eliminato
+Kovox says nothing for notifications from apps that are on in this list. Your phone may still play its own sound.	Kovox non dice niente per le notifiche delle app attivate in questo elenco. Il telefono potrebbe comunque riprodurre il proprio suono.
+Flick up or down on a gesture to choose what it does. One-finger gestures and the rotor always stay the same.	Scorri su o giù su un gesto per scegliere cosa fa. I gesti con un dito e il rotore restano sempre gli stessi.
+Reset gestures	Ripristina gesti
+Gestures back to normal	Gesti ripristinati
+This phone has no file picker	Questo telefono non ha un selettore di file
+Settings saved	Impostazioni salvate
+That isn't a Kovox settings file	Non è un file di impostazioni di Kovox
+Couldn't save the file	Impossibile salvare il file
+Couldn't read that file	Impossibile leggere quel file
+Newest first. Double tap one to copy it, or use Characters on the rotor to spell it.	Dal più recente. Tocca due volte una voce per copiarla, o usa Caratteri nel rotore per leggerla lettera per lettera.
+Clear speech history	Cancella cronologia vocale
+Cleared	Cronologia cancellata
+What went wrong, and what were you doing?	Cosa non ha funzionato, e cosa stavi facendo?
+Your message	Il tuo messaggio
+Your email, only if you want a reply	La tua email, solo se vuoi una risposta
+Adds this to your message: {0}	Aggiunge questo al tuo messaggio: {0}
+Include phone details	Includi dettagli del telefono
+Send	Invia
+Write a message first	Prima scrivi un messaggio
+Sending	Invio in corso
+Goes privately to the maker of Kovox and is deleted after 90 days.	Arriva in privato a chi crea Kovox e viene eliminato dopo 90 giorni.
+Sent, thank you	Inviato, grazie
+Too many messages for now. Yours is still here, so try again in an hour	Troppi messaggi per ora. Il tuo è ancora qui, quindi riprova tra un'ora
+Couldn't send it. Your message is still here, so check your connection and try again	Impossibile inviare. Il tuo messaggio è ancora qui, quindi controlla la connessione e riprova
+Check for updates	Cerca aggiornamenti
+Install version {0}	Installa la versione {0}
+How often Kovox looks for a new version. Checking less often uses less battery and data	Ogni quanto Kovox cerca una nuova versione. Cercare meno spesso consuma meno batteria e dati
+Tells you when a new version of Kovox is out	Ti avvisa quando esce una nuova versione di Kovox
+Installs new versions by itself as soon as Kovox finds them. Speech stops for a moment while it does	Installa da solo le nuove versioni appena Kovox le trova. La voce si interrompe per un momento nel frattempo
+Privacy and unlocking	Privacy e sblocco
+Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere	Oscura lo schermo così nessuno può vederlo. Tocca tre volte con tre dita per attivarla o disattivarla ovunque
+Leaves a gap for the reader on the lock screen and when an app asks for your finger. Turn it off if your reader is on the side or back	Lascia uno spazio libero per il lettore nella schermata di blocco e quando un'app chiede la tua impronta. Disattivalo se il lettore è sul lato o sul retro
+Rotor	Rotore
+Puts the rotor on Actions when an item has some, then back to your choice when you move on	Mette il rotore su Azioni quando un elemento ne ha, poi torna alla tua scelta quando ti sposti
+Says the current value when you turn to a setting, such as Speaking Rate, 43 percent	Dice il valore attuale quando passi a un'impostazione, come Velocità della Voce, 43 per cento
+Says where you are on the rotor, such as 3 of 20	Dice dove sei nel rotore, come 3 di 20
+Goes from the last choice back to the first. When off, the rotor stops at each end	Va dall'ultima opzione alla prima. Se disattivato, il rotore si ferma a ogni estremità
+Plays a sound for each turn	Riproduce un suono a ogni rotazione
+Vibrates for each turn	Vibra a ogni rotazione
+How far to twist your fingers for each choice. Lower turns faster, higher is steadier	Quanto ruotare le dita per ogni opzione. Più basso ruota più in fretta, più alto è più stabile
+How long to stay on Settings before this menu opens	Quanto restare su Impostazioni prima che si apra questo menu
+Reset rotor	Ripristina rotore
+Rotor back to normal	Rotore ripristinato
+Speech	Voce
+The language Kovox itself speaks. The rest of this menu changes when you open it again. Choose a voice for that language under TTS Voice	La lingua in cui parla Kovox stesso. Il resto di questo menu cambia quando lo apri di nuovo. Scegli una voce per quella lingua in Voce della Sintesi
+How high or low the voice is. 100 percent is normal	Quanto è acuta o grave la voce. 100 per cento è il valore normale
+How many things Kovox said to keep, up to 500. When off, nothing is kept, and four taps with three fingers has nothing to copy	Quante cose dette da Kovox conservare, fino a 500. Se disattivato, non si conserva niente, e quattro tocchi con tre dita non hanno niente da copiare
+Reads text in another language with a voice for it, if your speech engine has one downloaded	Legge il testo in un'altra lingua con una voce di quella lingua, se il motore vocale ne ha una scaricata
+Pausing works better for books and podcasts. Android decides how far other sound is turned down	La pausa funziona meglio per libri e podcast. Android decide di quanto abbassare gli altri suoni
+What Kovox says	Cosa dice Kovox
+Where words like button, link and heading go	Dove vanno parole come pulsante, link e intestazione
+Says what you can do with an item if you stay on it, such as double tap to activate	Dice cosa puoi fare con un elemento se resti su di esso, come toccare due volte per attivare
+Some names symbols such as star and slash. All also names commas, periods and the rest	Parziale nomina simboli come asterisco e barra. Tutta nomina anche virgole, punti e il resto
+How a capital letter is marked when you type it or read by character	Come viene segnalata una maiuscola quando la scrivi o leggi per caratteri
+Stay on a letter to hear its word, such as bravo for B	Resta su una lettera per sentire la sua parola, come bravo per B
+Digit by digit reads 1234 as 1 2 3 4. Times are not split up	Cifra per cifra legge 1234 come 1 2 3 4. Gli orari non vengono divisi
+When off, emoji are skipped unless there is nothing else to read	Se disattivato, le emoji vengono saltate a meno che non ci sia altro da leggere
+Says where an item is in its list, such as 3 of 12, if the app tells Kovox	Dice dove si trova un elemento nel suo elenco, come 3 di 12, se l'app lo comunica a Kovox
+What happens on an item that has extra actions	Cosa succede su un elemento che ha azioni aggiuntive
+Typing	Scrittura
+What is spoken as you type on the keyboard. Braille has its own setting	Cosa viene detto mentre scrivi sulla tastiera. Il braille ha un'impostazione propria
+What happens when you delete text	Cosa succede quando elimini del testo
+Characters typed in password fields. Bluetooth speakers count as headphones. You always hear the key under your finger	Caratteri scritti nei campi password. Gli altoparlanti Bluetooth contano come cuffie. Senti sempre il tasto sotto il dito
+On the keyboard, lifting your finger types the key, with no double tap	Sulla tastiera, sollevare il dito scrive il tasto, senza doppio tocco
+Braille screen input	Inserimento braille su schermo
+In a text field, turn the rotor to it, or tap twice with two fingers, one at each side of the screen. Pinch or turn the rotor to close it	In un campo di testo, ruota il rotore su questa opzione, o tocca due volte con due dita, una per ogni lato dello schermo. Pizzica o ruota il rotore per chiuderlo
+How long to stay on Braille Screen Input on the rotor before it opens	Quanto restare su Inserimento Braille su Schermo nel rotore prima che si apra
+On the home screen, type part of an app's name in braille, swipe up or down through the matches, and swipe right with two fingers to open one	Nella schermata Home, scrivi in braille una parte del nome di un'app, scorri su o giù tra i risultati, e scorri a destra con due dita per aprirne una
+Anywhere else, tapping twice with a finger at each side opens braille to find something on the screen. Type part of its name, and swipe right with two fingers to go to it	In qualsiasi altro punto, toccare due volte con un dito per lato apre il braille per trovare qualcosa sullo schermo. Scrivi una parte del nome e scorri a destra con due dita per raggiungerlo
+Types contracted English braille. Each word is written when you finish it	Scrive in braille contratto inglese. Ogni parola viene scritta quando la finisci
+What Kovox says as you type	Cosa dice Kovox mentre scrivi
+Automatic uses the motion sensor to tell if the screen is facing away from you or flat on a table	Automatico usa il sensore di movimento per capire se lo schermo è rivolto verso l'esterno o è appoggiato su un tavolo
+Asks for dots 4 5 6 and then 1 2 3 each time it opens. When off, it uses the last dot positions. You can press them again at any time to recalibrate	Chiede i punti 4 5 6 e poi 1 2 3 ogni volta che si apre. Se disattivato, usa le ultime posizioni dei punti. Puoi premerli di nuovo in qualsiasi momento per ricalibrare
+Moves the dots with your hands if they drift while you type	Sposta i punti insieme alle mani se si allontanano mentre scrivi
+The first finger is better for fast typing, every finger is more forgiving	Il primo dito è meglio per scrivere in fretta, tutte le dita perdona di più
+How far to move before it counts as a swipe. Use long if typing sets off swipes	Quanto spostarsi perché conti come scorrimento. Usa lunga se scrivendo si attivano degli scorrimenti
+Explains how to calibrate and close when the keyboard opens	Spiega come calibrare e chiudere quando si apre la tastiera
+The first send gesture reads your message, and the second one sends it	Il primo gesto di invio legge il messaggio, e il secondo lo invia
+Closes the braille keyboard once a message is sent	Chiude la tastiera braille quando un messaggio è stato inviato
+Plays sounds for opening, calibrating, typing, deleting and sending	Riproduce suoni per apertura, calibrazione, scrittura, eliminazione e invio
+Vibrates for each letter and gesture	Vibra a ogni lettera e gesto
+Notifications and alerts	Notifiche e avvisi
+When Kovox reads new notifications aloud. Its notification sound still plays	Quando Kovox legge ad alta voce le nuove notifiche. Il suo suono di notifica viene comunque riprodotto
+How much of a notification is read	Quanto viene letto di una notifica
+Says when you plug in, unplug, or battery saver turns on or off	Avvisa quando colleghi o scolleghi il caricatore, o quando il risparmio energetico si attiva o disattiva
+When off, only the sound plays	Se disattivato, viene riprodotto solo il suono
+Gestures	Gesti
+Sound and vibration	Suono e vibrazione
+How loud Kovox's sounds are next to its speech	Il volume dei suoni di Kovox rispetto alla voce
+How strongly Kovox vibrates. Some phones can't tell light from medium	Quanto vibra forte Kovox. Alcuni telefoni non distinguono leggera da media
+Audio	Audio
+What the buttons on your phone change. During a call they change call volume	Cosa cambiano i tasti del telefono. Durante una chiamata cambiano il volume della chiamata
+What they change while you hold one finger on the screen	Cosa cambiano mentre tieni un dito sullo schermo
+What they change while you hold two fingers on the screen	Cosa cambiano mentre tieni due dita sullo schermo
+When on, the two always move together. When off, each has its own level	Se attivato, i due cambiano sempre insieme. Se disattivato, ognuno ha il proprio livello
+How loud Kovox and its sounds are, separate from media	Il volume di Kovox e dei suoi suoni, separato dai contenuti multimediali
+More	Altre opzioni
+Save settings to a file	Salva impostazioni in un file
+Load settings from a file	Carica impostazioni da un file
+Flick up or down on a gesture to choose what it does. Directions are the way you see them while typing. A pinch, or turning the rotor, always closes braille.	Scorri su o giù su un gesto per scegliere cosa fa. Le direzioni sono come le percepisci mentre scrivi. Pizzicare, o ruotare il rotore, chiude sempre il braille.
+Reset braille gestures	Ripristina gesti braille
+Braille gestures back to normal	Gesti braille ripristinati
+How long Kovox waits for the second tap of a double tap. Lower feels faster, higher is easier	Quanto Kovox aspetta il secondo tocco di un doppio tocco. Più basso sembra più veloce, più alto è più facile
+The longest gap allowed between taps made with two or more fingers	L'intervallo più lungo consentito tra tocchi con due o più dita
+How long fingers can stay down and still count as a tap with two or more fingers	Quanto le dita possono restare appoggiate e contare ancora come un tocco con due o più dita
+How long to hold a finger still before dragging it explores the screen	Quanto tenere fermo un dito prima che trascinarlo esplori lo schermo
+How long the first finger must be down before tapping a second finger activates the item	Quanto il primo dito deve restare appoggiato prima che toccare con un secondo dito attivi l'elemento
+How quickly the second finger must lift to count as a split tap	Quanto rapidamente deve sollevarsi il secondo dito per contare come tocco diviso
+How long to hold a double tap before it becomes a long press	Quanto tenere premuto un doppio tocco prima che diventi una pressione lunga
+The time between steps while you hold a volume key. Lower is faster	Il tempo tra un passo e l'altro mentre tieni premuto un tasto volume. Più basso è più veloce
+Flick up to move a choice earlier, or down to move it later. Settings always stays last.	Scorri su per anticipare un'opzione, o giù per posticiparla. Impostazioni resta sempre per ultima.
+Change order	Cambia ordine
+Choose what is on the rotor. Settings is always there, so you can get back to this menu.	Scegli cosa c'è nel rotore. Impostazioni c'è sempre, così puoi tornare a questo menu.
+Version {0}, ready to install	Versione {0}, pronta da installare
+Version {0}	Versione {0}
+Couldn't read the changes	Impossibile leggere le novità
+This list is only in English.	Questo elenco è solo in inglese.
+Moving Sounds	Suoni di Spostamento
+Moving between items, empty space, edges and groups	Spostarsi tra elementi, spazi vuoti, bordi e gruppi
+Item Sounds	Suoni degli Elementi
+Links, and items with actions	Link, ed elementi con azioni
+Activating Sounds	Suoni di Attivazione
+Double tapping something	Toccare due volte qualcosa
+Screen Change Sounds	Suoni di Cambio Schermata
+New screens, switching apps, pop-ups, the keyboard and the screen turning off	Nuove schermate, cambio di app, finestre a comparsa, la tastiera e lo spegnimento dello schermo
+Scrolling Sounds	Suoni di Scorrimento
+Scrolling with a gesture	Scorrere con un gesto
+Typing Sounds	Suoni di Scrittura
+Deleting, moving the cursor and typing passwords	Eliminare, spostare il cursore e scrivere password
+Notification Sounds	Suoni di Notifica
+Kovox's own sound for notifications	Il suono di Kovox per le notifiche
+Volume Sounds	Suoni del Volume
+Changing any volume	Cambiare qualsiasi volume
+Edge Slide Sounds	Suoni dei Bordi
+Sliding from the top or bottom edge for home, notifications and so on	Scivolare dal bordo superiore o inferiore per la schermata Home, le notifiche e così via
