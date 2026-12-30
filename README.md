@@ -51,6 +51,10 @@ In a text field, turn the rotor to Select Characters or Select Words and flick d
 - Pronunciations, under Speech in the settings menu, changes how a word is said.
 - Switch Languages reads text in another language with a voice for that language, if your speech engine has one downloaded. Languages are recognised on the phone.
 
+## Unlocking with your fingerprint
+
+If the reader is under the screen, slide a finger around the lower middle of the lock screen until Kovox says "Fingerprint reader". Lift, then touch there. Before Android 13, touch it within 4 seconds. If your reader is on the side or back, you can turn off Fingerprint Reader Under the Screen in the settings menu.
+
 ## Making it yours
 
 The settings menu also has:

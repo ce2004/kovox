@@ -626,9 +626,11 @@ public class SettingsActivity extends Activity {
             toggle("Automatic Updates",
                     "Installs new versions by itself as soon as Kovox finds them. Speech stops for a moment while it does");
         }
-        heading("Privacy");
+        heading("Privacy and unlocking");
         toggle("Screen Curtain",
                 "Blacks out the screen so nobody can see it. Tap three times with three fingers to switch it anywhere");
+        toggle(ReaderService.FINGERPRINT,
+                "Leaves a gap for the reader on the lock screen and when an app asks for your finger. Turn it off if your reader is on the side or back");
         heading("Rotor");
         link("Configure rotor", PAGE_ROTOR);
         toggle(ReaderService.AUTO_ACTIONS,

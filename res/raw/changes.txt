@@ -1,3 +1,10 @@
+1.18.4
+- Fingerprint readers under the screen should work while Kovox is on, on the lock screen and when an app asks for your finger. Before, Kovox caught the touch. This is best on Android 13 and later.
+- Slide your finger over the reader and Kovox tells you where it is. Then lift, and touch there.
+- On older Android versions, find the reader that way first, lift, and touch it within 4 seconds.
+- If your reader is on the side or back, you can turn off Fingerprint Reader Under the Screen, in settings under Privacy and unlocking.
+- If Android blocks an update because the phone's owner isn't confirmed after a reset, Kovox now says so.
+
 1.18.3
 - The rotor turns to Actions by itself when an item has actions, so you can flick up or down to choose one and double tap to do it. When you move to an item without actions, your own rotor choice comes back.
 - This is on by default. To change it, use Turn to Actions Automatically, in settings under Rotor.

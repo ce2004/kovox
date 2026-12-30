@@ -435,11 +435,15 @@ final class Updater {
                     downloadAndCommit(r, automatic);
                 } catch (Exception e) {
                     Log.w(ReaderService.TAG, "update install", e);
+                    // factory reset protection: Android installs nothing until the owner has signed in
+                    final boolean refused = e instanceof SecurityException && String.valueOf(e.getMessage()).contains("FRP");
                     onMain(new Runnable() {
                         public void run() {
                             busy = false;
                             // an automatic one is tried again at the next check
-                            if (!automatic) s.speak("Couldn't download the update");
+                            if (!automatic) s.speak(refused
+                                    ? "Android won't install updates until this phone's owner is confirmed. Finish setting up the phone with its Google account first"
+                                    : "Couldn't download the update");
                         }
                     });
                 }

@@ -603,6 +603,11 @@ public class ReaderService extends AccessibilityService {
             braille.close(false);
             sounds.play(sounds.screenOff);
             if (isOn(SCREEN_OFF)) speakQueued("Screen locked");
+            main.postDelayed(new Runnable() {   // once it has locked, make way for the fingerprint reader
+                public void run() {
+                    markDirty();
+                }
+            }, 1500);
         }
     };
 
@@ -2155,6 +2160,7 @@ public class ReaderService extends AccessibilityService {
         activeDisplayId = displayId;
         pxPerMm = displayContext.getResources().getDisplayMetrics().xdpi / 25.4f;
         wm = (WindowManager) displayContext.getSystemService(WINDOW_SERVICE);
+        fingerSpot = null;   // a new layer has no gap yet
         layer = new TouchLayer(displayContext);
         setCurtain(curtain);   // a new layer starts clear; never uncover the screen by surprise
         lp = new WindowManager.LayoutParams(
@@ -2196,6 +2202,115 @@ public class ReaderService extends AccessibilityService {
         markDirty();
     }
 
+    // ---- fingerprint readers under the screen, see FingerSpot ----
+
+    static final String FINGERPRINT = "Fingerprint Reader Under the Screen";
+    volatile Rect fingerSpot;       // the gap in the touch layer, while a finger is wanted
+    private Rect lockIconSpot;      // where the lock screen last showed it
+    private int lockIconRotation;
+    private boolean overFinger;     // exploring over it
+
+    /** Part of rebuild(): opens or closes the gap for what is on screen now. */
+    private void updateFingerSpot(List<AccessibilityWindowInfo> ws, List<Item> items) {
+        Rect spot = null;
+        try {
+            if (layer != null && layer.getWidth() > 0 && isOn(FINGERPRINT)
+                    && getPackageManager().hasSystemFeature("android.hardware.fingerprint")) {
+                spot = findFingerSpot(ws, items);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "fingerprint", e);
+        }
+        final Rect to = spot;
+        if (to == null ? fingerSpot == null : to.equals(fingerSpot)) return;
+        main.post(new Runnable() {
+            public void run() {
+                setFingerSpot(to);
+            }
+        });
+    }
+
+    private Rect findFingerSpot(List<AccessibilityWindowInfo> ws, List<Item> items) {
+        boolean locked = isKeyguardLocked(), prompt = false;
+        for (AccessibilityWindowInfo w : ws) {
+            if (w.getTitle() != null && w.getTitle().toString().contains("BiometricPrompt")) prompt = true;
+        }
+        if (!locked && !prompt) return null;
+        Display d = layer.getDisplay();
+        if (d == null) return null;
+        int rotation = d.getRotation(), full = 0;
+        for (Display.Mode m : d.getSupportedModes()) {
+            full = Math.max(full, Math.min(m.getPhysicalWidth(), m.getPhysicalHeight()));
+        }
+        int[] at = null;
+        int id = getResources().getIdentifier("config_udfps_sensor_props", "array", "android");
+        if (id != 0) {
+            at = FingerSpot.fromProps(getResources().getIntArray(id), full, layer.getWidth(), layer.getHeight(),
+                    rotation, pxPerMm);
+        }
+        if (at == null && locked) {
+            for (String name : FingerSpot.LOCK_ICONS) {
+                if ((at = iconSpot(ws, name)) != null) break;
+            }
+            if (at != null) {
+                lockIconSpot = new Rect(at[0], at[1], at[2], at[3]);
+                lockIconRotation = rotation;
+            }
+        }
+        if (at == null && prompt) {
+            if (lockIconSpot != null && lockIconRotation == rotation) {
+                at = new int[]{lockIconSpot.left, lockIconSpot.top, lockIconSpot.right, lockIconSpot.bottom};
+            } else at = iconSpot(ws, FingerSpot.PROMPT_ICON);
+        }
+        if (at == null) return null;
+        Rect spot = new Rect(at[0], at[1], at[2], at[3]);
+        // a PIN pad or a call's buttons can be in the same place, and those must not be pressed by a touch
+        for (Item it : items) {
+            if (it.r.width() < layer.getWidth() / 2 && Rect.intersects(it.r, spot) && it.node.isClickable()
+                    && !FingerSpot.isIcon(it.node.getViewIdResourceName())) return null;
+        }
+        return spot;
+    }
+
+    private int[] iconSpot(List<AccessibilityWindowInfo> ws, String name) {
+        for (AccessibilityWindowInfo w : ws) {
+            if (w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null) continue;
+            for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId("com.android.systemui:id/" + name)) {
+                Rect b = new Rect();
+                n.getBoundsInScreen(b);
+                if (!n.isVisibleToUser() || b.isEmpty() || b.width() > layer.getWidth() / 2) continue;
+                return FingerSpot.around(b.exactCenterX(), b.exactCenterY(), Math.min(b.width(), b.height()) / 2f, pxPerMm);
+            }
+        }
+        return null;
+    }
+
+    /** On the main thread. From Android 13 touches in the gap go straight to the reader. */
+    private void setFingerSpot(Rect spot) {
+        if (layer == null) return;
+        if (Build.VERSION.SDK_INT >= 33) {
+            android.view.AttachedSurfaceControl a = layer.getRootSurfaceControl();
+            if (a == null) return;   // not on screen yet; the next rebuild tries again
+            android.graphics.Region touch = null;
+            if (spot != null) {
+                touch = new android.graphics.Region(0, 0, layer.getWidth(), layer.getHeight());
+                touch.op(spot, android.graphics.Region.Op.DIFFERENCE);
+            }
+            a.setTouchableRegion(touch);
+        }
+        fingerSpot = spot;
+        layer.invalidate();
+        Log.i(TAG, "diag fingerprint gap " + spot);
+    }
+
+    final Runnable endFingerWait = new Runnable() {
+        public void run() {
+            passThrough(false);
+        }
+    };
+
     /** Lets touches through to the app for a moment, for injected taps. */
     void passThrough(boolean on) {
         if (layer == null) return;
@@ -2236,6 +2351,16 @@ public class ReaderService extends AccessibilityService {
         protected void onSizeChanged(int w, int h, int ow, int oh) {
             super.onSizeChanged(w, h, ow, oh);
             braille.sizeChanged();
+            setFingerSpot(null);   // it is somewhere else now
+            markDirty();
+        }
+
+        /** The curtain has the same gap: these readers see the finger by the light of the screen. */
+        @Override
+        public void draw(android.graphics.Canvas c) {
+            Rect gap = fingerSpot;
+            if (curtain && gap != null && Build.VERSION.SDK_INT >= 26) c.clipOutRect(gap);
+            super.draw(c);
         }
 
 
@@ -2828,6 +2953,14 @@ public class ReaderService extends AccessibilityService {
      * a continuous drag (force false) stays quiet while the finger sits on the same item. */
     void explore(final float x, final float y, boolean force) {
         if (practice("Touch and drag", "Says each item as your finger reaches it")) return;
+        Rect finger = fingerSpot;
+        if (finger != null && finger.contains((int) x, (int) y)) {
+            // the reader only takes a finger that starts there
+            if (!overFinger) speak("Fingerprint reader. Lift your finger, then touch here");
+            overFinger = true;
+            return;
+        }
+        overFinger = false;
         if (dirty) work.post(rebuildTask);
         Item hit = hitTest(snapshot, x, y);
         if (hit == null) {
@@ -2845,6 +2978,15 @@ public class ReaderService extends AccessibilityService {
     /** In touch typing mode, lifting the finger over a keyboard key types it. */
     void liftWhileExploring() {
         if (practicing) return;
+        if (overFinger) {
+            overFinger = false;
+            if (Build.VERSION.SDK_INT < 33) {   // no gaps before Android 13, so step aside for a moment
+                passThrough(true);
+                main.removeCallbacks(endFingerWait);
+                main.postDelayed(endFingerWait, 4000);
+            }
+            return;
+        }
         Item c = current;
         if (touchTyping && c != null && c.windowType == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
             activate(false);
@@ -3324,6 +3466,7 @@ public class ReaderService extends AccessibilityService {
             case "Rotor Wraps Around": return new String[]{"rotorWraps", "on"};
             case "Speak Rotor Position": return new String[]{"rotorSaysPosition", ""};
             case "Speak Rotor Values": return new String[]{"rotorSaysValue", ""};
+            case FINGERPRINT: return new String[]{"fingerprintGap", "on"};
             case HINTS: return new String[]{"sayHints", ""};
             case PHONETIC: return new String[]{"phonetic", ""};
             case EMOJI: return new String[]{"readEmoji", "on"};
@@ -5228,6 +5371,7 @@ public class ReaderService extends AccessibilityService {
         if (typing != null) includeField(typing, wins, out);
         snapshot = out;
         windows = wins;
+        updateFingerSpot(sorted, out);
         if (kb != keyboardShown) {
             keyboardShown = kb;
             sounds.play(kb ? sounds.keyboardUp : sounds.keyboardDown);
